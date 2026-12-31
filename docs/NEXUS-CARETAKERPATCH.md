@@ -18,13 +18,19 @@ Unofficial patch with 31 small fixes: rutile veins drop their last nugget, a Dup
 `Release\CaretakerPatch-0.6.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
 
 ## Image
-`Release\CaretakerPatch-image-16x9.png`
+`Release\CaretakerPatch-image-16x9.png`, header `Release\CaretakerPatch-header.png`
 
 ## Requirements
 - UE4SS v4.0.0: https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0
 
+## Page
+https://www.nexusmods.com/thelastcaretaker/mods/613 (draft since 2026-12-31)
+
+## Permissions
+Custom: GPL-3.0, with the credits from THIRD-PARTY.md.
+
 ## Tags
-AI-generated content tags, as on the earlier mods.
+Bug Fixes. AI-generated content tags, as on the earlier mods.
 
 ## Description (BBCode)
 
@@ -78,7 +84,7 @@ The fixes marked [i]tested in play[/i] were tried in the game with and without t
 [*]Extract this mod's zip into that same folder. It lands in [i]ue4ss\Mods\CaretakerPatch[/i].
 [*]Start the game.
 [/list]
-To see what it did, open [i]ue4ss\UE4SS.log[/i] and look for [CaretakerPatch].
+To see what it did, open [i]ue4ss\UE4SS.log[/i] and look for "CaretakerPatch".
 
 [size=4][b]Uninstall[/b][/size]
 Delete [i]ue4ss\Mods\CaretakerPatch[/i].
