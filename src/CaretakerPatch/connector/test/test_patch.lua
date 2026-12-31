@@ -21,6 +21,8 @@ objects["/Script/Engine.Default__KismetTextLibrary"] = { IsValid = function() re
 
 local hooks, address = {}, 0
 function RegisterHook(path, f) hooks[#hooks + 1] = { path = path, f = f } end
+local there, asked = nil, nil -- what is in the world already
+function FindAllOf(class) asked = class return there end
 local function At(o) address = address + 1 local a = address o.GetAddress = function() return a end o.IsValid = o.IsValid or function() return true end return o end
 
 local list = apply.list()
@@ -116,7 +118,14 @@ do
     said = {} hooks[1].f({ get = function() error("gone") end }) hooks[1].f({ get = function() error("gone") end })
     check(#said == 0 or #said == 1, "an error there does not reach the game")
     f.told = nil
-    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 3 and pass().fixed == 0 and #hooks == 3, "a blueprint loaded anew")
+    local early = At({ CurrentFabricationItem = { Item = gone }, Fabricator = At({ ItemQueue = { { Item = made } } }) })
+    local default = At({ CurrentFabricationItem = { Item = gone }, Fabricator = gone })
+    there = { gone, default, At({}), early } said = {}
+    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 3 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
+    check(asked == "BP_Module_Enhancer_Base_C" and early.CurrentFabricationItem.Item == made, "one attached before it listened is told too")
+    check(default.CurrentFabricationItem.Item == gone, "one attached to nothing: untouched")
+    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 3 and early.CurrentFabricationItem.Item == gone, "looked at once only")
+    there, f.told = nil, nil
     check(LcpFix(31, 0.0) == 1 and LcpFix(31, 1.0) == 0 and LcpFixRef(31, "x") == -1, "asked with a number")
 end
 

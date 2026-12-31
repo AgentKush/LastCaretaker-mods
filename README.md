@@ -75,7 +75,7 @@ Delete `ue4ss\Mods\CaretakerPatch`.
   got while playing with it are ordinary items and stay.
 - **Multiplayer:** tested together with [Caretakers Multiplayer](https://github.com/Bemno/Caretakers-Multiplayer)
   on the host's PC only. Not tested with other players connected.
-  Without that mod it has only been tested as far as the main menu.
+  Without that mod it was tested in a new world.
 - **After a game update** it may have less to do, or need an update itself.
 - It also guards against one crash seen with UE4SS, where a hook's code loses its permission to run. If that
   happens, the patch gives the permission back and writes a line in the log.

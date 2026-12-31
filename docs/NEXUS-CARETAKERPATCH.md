@@ -6,7 +6,7 @@ Text for the Nexus Mods upload form. The description is in Nexus BBCode.
 Caretaker Patch - Unofficial Bug Fixes
 
 ## Version
-0.7.0
+0.7.1
 
 ## Category
 Miscellaneous (the category the other mods for this game use)
@@ -15,7 +15,7 @@ Miscellaneous (the category the other mods for this game use)
 Unofficial patch with 34 small fixes: rutile veins drop their last nugget, a Duplicator attached mid-craft works, empty containers no longer turn into batteries, wrong explosions, swapped texts. No settings. Needs UE4SS.
 
 ## File
-`Release\CaretakerPatch-0.7.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
+`Release\CaretakerPatch-0.7.1.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
 
 ## Image
 `Release\CaretakerPatch-image-16x9.jpg`, header `Release\CaretakerPatch-header.png`
@@ -94,7 +94,7 @@ Delete [i]ue4ss\Mods\CaretakerPatch[/i].
 [size=4][b]Good to know[/b][/size]
 [list]
 [*][b]It doesn't write to your save files or the game's files.[/b] Everything is changed in memory each time you play. Items you got while playing with it are ordinary items and stay.
-[*][b]Multiplayer:[/b] tested together with Caretakers Multiplayer on the host's PC only. Not tested with other players connected. Without that mod it has only been tested as far as the main menu.
+[*][b]Multiplayer:[/b] tested together with Caretakers Multiplayer on the host's PC only. Not tested with other players connected. Without that mod it was tested in a new world.
 [*]After a game update it may have less to do, or need an update itself.
 [*]It contains two small DLLs. Neither goes online, and the full source is on GitHub.
 [/list]

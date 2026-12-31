@@ -111,14 +111,21 @@ end
 local function listen(id, fix, event, say)
     if fix.heard == event:GetAddress() then return "fine" end
     local work = after[fix.steps[1]] or error("no such behaviour: " .. fix.steps[1], 0)
-    RegisterHook(fix.path, function(context, first)
-        local ok, why = pcall(function() work(id, context:get(), first and first:get()) end)
+    local function try(who)
+        local ok, why = pcall(function() work(id, who()) end)
         if not ok and not fix.told then
             fix.told = true
             say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
         end
+    end
+    RegisterHook(fix.path, function(context, first)
+        try(function() return context:get(), first and first:get() end)
     end)
     fix.heard = event:GetAddress()
+    -- The game loads the blueprint with the first enhancer: one attached before this heard of it is looked at now.
+    for _, one in ipairs(FindAllOf(fix.path:match("([^.:]+):")) or {}) do
+        if one:IsValid() then try(function() return one end) end
+    end
     return "fixed"
 end
 
