@@ -1,0 +1,8 @@
+Package {
+    name: "lcp_core"
+    src: "src"
+    caps: []
+    ffi: Ffi {
+        symbols: ["lcp_*"]
+    }
+}

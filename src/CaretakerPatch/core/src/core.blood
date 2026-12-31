@@ -1,0 +1,206 @@
+/// Decides what the unofficial patch changes. Never touches the game itself: the caller reads a
+/// value of the game, asks here, and writes the answer back.
+///
+/// A fix applies only while the value still is the known wrong one. Once the developers correct
+/// it, or another mod changes it, the answer is "leave it alone".
+namespace lcp_core;
+
+/// Kinds: 1 a reference (the full path of an asset, "" for none), 2 a number, 3 a number in a
+/// map, where a missing entry counts as 0, 4 a text, as its string table, "#" and its key, 5 plain
+/// words, 6 a phrase inside a longer text, 7 a number in a map whose key is an asset (right_ref);
+/// a missing entry counts as 0 there too, 8 something to put right each time an event of the game (path)
+/// runs: asked with 0 when it is wrong and 1 when it is right. 5 and 6 match the English only: a translation stays.
+pub struct Fix {
+    kind: u32
+    title: str
+    path: str
+    field: str
+    wrong_ref: str
+    right_ref: str
+    wrong: f64
+    right: f64
+}
+
+fn ref_fix(title: str, path: str, field: str, wrong: str, right: str) -> Fix {
+    Fix {
+        kind: 1,
+        title: title.clone(),
+        path: path.clone(),
+        field: field.clone(),
+        wrong_ref: wrong.clone(),
+        right_ref: right.clone(),
+        wrong: 0.0f64,
+        right: 0.0f64,
+    }
+}
+
+fn text_fix(title: str, path: str, field: str, wrong: str, right: str) -> Fix {
+    let f = ref_fix(title, path, field, wrong, right)
+    f.kind = 4
+    f
+}
+
+fn words_fix(kind: u32, title: str, path: str, field: str, wrong: str, right: str) -> Fix {
+    let f = ref_fix(title, path, field, wrong, right)
+    f.kind = kind
+    f
+}
+
+fn entry_fix(title: str, path: str, field: str, key: str, right: f64) -> Fix {
+    let f = num_fix(7, title, path, field, 0.0f64, right)
+    f.right_ref = key.clone()
+    f
+}
+
+fn num_fix(kind: u32, title: str, path: str, field: str, wrong: f64, right: f64) -> Fix {
+    Fix {
+        kind: kind,
+        title: title.clone(),
+        path: path.clone(),
+        field: field.clone(),
+        wrong_ref: "",
+        right_ref: "",
+        wrong: wrong,
+        right: right,
+    }
+}
+
+/// Every fix, found in the data of build 27464364.
+pub fn fix_for(id: u32) -> Option<Fix> {
+    match id {
+        1 => .Some(ref_fix("An empty small diesel container leaves its own empty container, not a battery", "/Game/Blueprints/Modules/SingleUse/BP_SUModule_Diesel.Default__BP_SUModule_Diesel_C", "ItemToSpawn", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Battery_Small.DA_Trash_SUModule_Battery_Small", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Diesel_Small.DA_Trash_SUModule_Diesel_Small"))
+        2 => .Some(ref_fix("An empty small petrol container leaves its own empty container, not a battery", "/Game/Blueprints/Modules/SingleUse/BP_SUModule_Petrol.Default__BP_SUModule_Petrol_C", "ItemToSpawn", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Battery_Small.DA_Trash_SUModule_Battery_Small", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Petrol_Small.DA_Trash_SUModule_Petrol_Small"))
+        3 => .Some(ref_fix("An empty small fresh water container leaves its own empty container, not a battery", "/Game/Blueprints/Modules/SingleUse/BP_SUModule_FreshWater.Default__BP_SUModule_FreshWater_C", "ItemToSpawn", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Battery_Small.DA_Trash_SUModule_Battery_Small", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_FreshWater_Small.DA_Trash_SUModule_FreshWater_Small"))
+        4 => .Some(ref_fix("An empty small oxygen container leaves its own empty container, not a battery", "/Game/Blueprints/Modules/SingleUse/BP_SUModule_Oxygen.Default__BP_SUModule_Oxygen_C", "ItemToSpawn", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Battery_Small.DA_Trash_SUModule_Battery_Small", "/Game/Data/Assets/Trash/SUModule/DA_Trash_SUModule_Oxygen_Small.DA_Trash_SUModule_Oxygen_Small"))
+        5 => .Some(ref_fix("The fresh water barrel bursts like water, not like petrol", "/Game/Data/Assets/Modules/DA_Item_Module_PortableWaterTank.DA_Item_Module_PortableWaterTank", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_PetrolContainerSmall_Explosion.DA_Module_PetrolContainerSmall_Explosion", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_WaterContainerSmall_Explosion.DA_Module_WaterContainerSmall_Explosion"))
+        6 => .Some(ref_fix("The battery barrel bursts with electricity, not like petrol", "/Game/Data/Assets/Modules/DA_Item_Module_PortableBattery.DA_Item_Module_PortableBattery", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_PetrolContainerSmall_Explosion.DA_Module_PetrolContainerSmall_Explosion", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_BatterySmall_Explosion.DA_Module_BatterySmall_Explosion"))
+        7 => .Some(ref_fix("A destroyed conveyor junction no longer explodes like a big gas tank", "/Game/Data/Assets/Modules/DA_Item_Module_Conveyor_Junction.DA_Item_Module_Conveyor_Junction", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_GasContainerBig_Explosion.DA_Module_GasContainerBig_Explosion", ""))
+        8 => .Some(ref_fix("A destroyed item filter no longer explodes like a big gas tank", "/Game/Data/Assets/Modules/DA_Item_Module_Item_Filter.DA_Item_Module_Item_Filter", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_GasContainerBig_Explosion.DA_Module_GasContainerBig_Explosion", ""))
+        9 => .Some(ref_fix("A destroyed item request no longer explodes like a big gas tank", "/Game/Data/Assets/Modules/DA_Item_Module_Item_Request.DA_Item_Module_Item_Request", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_GasContainerBig_Explosion.DA_Module_GasContainerBig_Explosion", ""))
+        10 => .Some(ref_fix("A destroyed stock controller no longer explodes like a big gas tank", "/Game/Data/Assets/Modules/DA_Item_Module_Item_Stock_Controller.DA_Item_Module_Item_Stock_Controller", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_GasContainerBig_Explosion.DA_Module_GasContainerBig_Explosion", ""))
+        11 => .Some(ref_fix("A destroyed vacuum no longer explodes like a big gas tank", "/Game/Data/Assets/Modules/DA_Item_Module_Vacuum.DA_Item_Module_Vacuum", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_GasContainerBig_Explosion.DA_Module_GasContainerBig_Explosion", ""))
+        12 => .Some(ref_fix("A destroyed dehumidifier no longer explodes like a big gas tank", "/Game/Data/Assets/Modules/DA_Item_Module_Dehumidifier.DA_Item_Module_Dehumidifier", "DestructibleObjectProperties.DestructionWeaponData", "/Game/Data/Assets/Weapon/WeaponData/TanksDestroy/DA_Module_GasContainerBig_Explosion.DA_Module_GasContainerBig_Explosion", ""))
+        13 => .Some(num_fix(3, "The Aleppo Pine makes oxygen in its fourth growth stage too", "/Game/Data/Assets/Farming/Eden_Trees/DA_Seed_AleppoPine.DA_Seed_AleppoPine", "Stages[3].ResourceProduction{11}", 0.0f64, 0.05f64))
+        14 => .Some(num_fix(3, "The Charge Injector text says 25% power, which is what it uses", "/Game/Data/Assets/Consumables/DA_Consumable_ChargeInjector.DA_Consumable_ChargeInjector:VoyagePropertyModuleResourceConversion_0", "Conversion.Inputs{0}", 20.0f64, 25.0f64))
+        15 => .Some(num_fix(3, "The Charge Injector text says 25% health, which is what it gives", "/Game/Data/Assets/Consumables/DA_Consumable_ChargeInjector.DA_Consumable_ChargeInjector:VoyagePropertyModuleResourceConversion_0", "Conversion.Outputs{7}", 20.0f64, 25.0f64))
+        16 => .Some(num_fix(2, "The rotten shark's spawn chance is 5%, not 105%", "/Game/Blueprints/BP_Layered_ItemSpawner_HigherTier.Default__BP_Layered_ItemSpawner_HigherTier_C", "SpawnItems[0].Items[20].SpawnChance", 1.05f64, 0.05f64))
+        17 => .Some(text_fix("The Thick Mounted Data Cable skill says it transfers data, not gas", "/Game/Data/Assets/Skill/Cables/DA_Skill_Engineering_Mounted_Cable_Data.DA_Skill_Engineering_Mounted_Cable_Data", "Description", "/Game/LocalizationStringTables/ST_Cables.ST_Cables#MountedCable_Gas_Thick_Desc", "/Game/LocalizationStringTables/ST_Cables.ST_Cables#MountedCable_Data_Thick_Desc"))
+        18 => .Some(words_fix(5, "The DataFreight Converter text spells amounts right", "/Game/Data/Assets/Modules/DA_Item_Module_Vacuum.DA_Item_Module_Vacuum:VoyagePropertyDescription_0", "ShortDescription", "Converts physical matter into data stream using massive amonts of electricity and transfers items from one place to another using data cables", "Converts physical matter into data stream using massive amounts of electricity and transfers items from one place to another using data cables"))
+        19 => .Some(words_fix(5, "The transfer gate blueprint has its own name", "/Game/Data/Assets/Loot/New/TrashTrash/DA_Prop_Player_Portal_ScanObject.DA_Prop_Player_Portal_ScanObject", "Name", " Blueprint", "Local Transfer Gate Blueprint"))
+        20 => .Some(words_fix(5, "The transfer gate blueprint is not described as an electric heater", "/Game/Data/Assets/Loot/New/TrashTrash/DA_Prop_Player_Portal_ScanObject.DA_Prop_Player_Portal_ScanObject", "Description", "FLO EH-15 Electric Heater Blueprint", "Local Transfer Gate Blueprint"))
+        21 => .Some(words_fix(5, "The transfer gate blueprint's small print is not an electric heater's", "/Game/Data/Assets/Loot/New/TrashTrash/DA_Prop_Player_Portal_ScanObject.DA_Prop_Player_Portal_ScanObject", "DescriptionFooter", "FLO EH-15 Electric Heater Blueprint", "Local Transfer Gate Blueprint"))
+        22 => .Some(words_fix(5, "The electric heater blueprint has its full name", "/Game/Data/Assets/Loot/New/TrashTrash/DA_Prop_Electric_Heater_ScanObject.DA_Prop_Electric_Heater_ScanObject", "Name", " Blueprint", "FLO EH-15 Electric Heater Blueprint"))
+        23 => .Some(words_fix(5, "NDNs Node 210,-2 is written like the other nodes", "/Game/Data/Assets/Locations/DA_Location_Growth_Container_16.DA_Location_Growth_Container_16", "Name", "NDNs Node 210.-2", "NDNs Node 210,-2"))
+        24 => .Some(words_fix(5, "NDNs Node 210,-2 is written like the other nodes on its marker", "/Game/Data/Assets/Locations/DA_Location_Growth_Container_16.DA_Location_Growth_Container_16", "LocatorProperties.DisplayName", "NDNs Node 210.-2", "NDNs Node 210,-2"))
+        25 => .Some(words_fix(6, "The survival guide has the missing space in its battery text", "/Game/Data/Assets/SurvivalGuides/Basics/DA_SurvivalGuide_2.DA_SurvivalGuide_2", "Articles[0].Sections[0].Content", "features 3multi-directional sockets", "features 3 multi-directional sockets"))
+        26 => .Some(words_fix(5, "NDNs Node 210,-2 is written like the other nodes on the map", "/Game/Maps/VoyageWorld2.VoyageWorld2:PersistentLevel.VoyageLocatorActor_UAID_7C10C945F1BF5BA802_06459845d1e7e6b5_2084728651.LocatorComponent", "Properties.DisplayName", "NDNs Node 210.-2", "NDNs Node 210,-2"))
+        27 => .Some(entry_fix("A mined-out or blown-up rutile vein drops its last nugget, like every other ore", "/Game/Data/Assets/Loot/New/Ore/DA_ItemLoot_Trash_Ore_Rutile.DA_ItemLoot_Trash_Ore_Rutile", "DestructibleObjectProperties.DestructionLoot.ItemTables.ItemTables", "/Game/Data/LootTables/ItemTables/Materials/DA_LT_Rutile_Ore.DA_LT_Rutile_Ore", 1.0f64))
+        28 => .Some(text_fix("The pear is described as the tree's fruit, not as a seed", "/Game/Data/Assets/Farming/DA_Item_TreeFruit_Pear.DA_Item_TreeFruit_Pear", "Description", "/Game/LocalizationStringTables/ST_Food.ST_Food#Grown_Food_Pear_Desc", "/Game/LocalizationStringTables/ST_Food.ST_Food#Plant_Seed_Pear_Tree_Desc"))
+        29 => .Some(text_fix("The pear seed is described as a seed, not as a tree", "/Game/Data/Assets/Farming/DA_Seed_Coffee.DA_Seed_Coffee", "Description", "/Game/LocalizationStringTables/ST_Food.ST_Food#Plant_Seed_Pear_Tree_Desc", "/Game/LocalizationStringTables/ST_Food.ST_Food#Grown_Food_Pear_Desc"))
+        30 => .Some(words_fix(5, "A grown pear tree is called a pear tree, not a seed", "/Game/Data/Assets/Farming/DA_Seed_Coffee.DA_Seed_Coffee", "MaturedName", "Orchard Seed", "Pear Tree"))
+        31 => .Some(num_fix(8, "A Duplicator or Entanglement Lens attached during a craft copies that craft, not an older one or nothing", "/Game/Blueprints/Modules/Enhancers/BP_Module_Enhancer_Base.BP_Module_Enhancer_Base_C:OnConnectionChanged_Event", "CurrentFabricationItem", 0.0f64, 1.0f64))
+        _ => .None
+    }
+}
+
+pub fn changed() -> i32 { 1i32 }
+pub fn left_alone() -> i32 { 0i32 }
+pub fn refused() -> i32 { -1i32 }
+pub fn no_room() -> i32 { -2i32 }
+
+/// The same number, once the game has stored it as a 32-bit float.
+pub fn same(a: f64, b: f64) -> bool {
+    let d = if a > b { a - b } else { b - a }
+    let size = if b < 0.0f64 { -b } else { b }
+    d <= size * 0.000001f64
+}
+
+pub fn same_text(a: [u8], b: str) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i] != b.byte(i) { return false }
+    }
+    true
+}
+
+/// True when the phrase is somewhere in the text.
+pub fn has_phrase(text: [u8], phrase: str) -> bool {
+    if phrase.len() == 0 || phrase.len() > text.len() { return false }
+    for at in 0..(text.len() - phrase.len() + 1) {
+        let i = 0u64
+        while i < phrase.len() && text[at + i] == phrase.byte(i) { i = i + 1 }
+        if i == phrase.len() { return true }
+    }
+    false
+}
+
+fn put(s: str, mut out: [u8]) -> i32 {
+    if s.len() > out.len() { return no_room() }
+    for i in 0..s.len() { out[i] = s.byte(i) }
+    s.len().to_i32()
+}
+
+@export("lcp_abi_version")
+pub fn abi_version() -> u32 { 4 }
+
+@export("lcp_count")
+pub fn count() -> u32 { 31 }
+
+/// 0 for a fix there is none of.
+@export("lcp_kind")
+pub fn kind(id: u32) -> u32 {
+    match fix_for(id) {
+        .Some(f) => f.kind
+        .None => 0
+    }
+}
+
+/// which: 0 title, 1 path of the object, 2 field, 3 the right reference, 4 the wrong one. Gives the length.
+@export("lcp_text")
+pub fn text(id: u32, which: u32, mut out: [u8]) -> i32 {
+    match fix_for(id) {
+        .Some(f) => match which {
+            0 => put(f.title, mut out)
+            1 => put(f.path, mut out)
+            2 => put(f.field, mut out)
+            3 => put(f.right_ref, mut out)
+            4 => put(f.wrong_ref, mut out)
+            _ => refused()
+        }
+        .None => refused()
+    }
+}
+
+@export("lcp_fix_ref")
+pub fn fix_ref(id: u32, current: [u8]) -> i32 {
+    match fix_for(id) {
+        .Some(f) => {
+            if f.kind == 2 || f.kind == 3 || f.kind == 7 || f.kind == 8 { return refused() }
+            let wrong = if f.kind == 6 { has_phrase(current, f.wrong_ref) } else { same_text(current, f.wrong_ref) }
+            if wrong { changed() } else { left_alone() }
+        }
+        .None => refused()
+    }
+}
+
+@export("lcp_fix_f64")
+pub fn fix_f64(id: u32, current: f64, mut out: f64) -> i32 {
+    out = current
+    match fix_for(id) {
+        .Some(f) => {
+            if f.kind != 2 && f.kind != 3 && f.kind != 7 && f.kind != 8 { return refused() }
+            if same(current, f.wrong) {
+                out = f.right
+                changed()
+            } else {
+                left_alone()
+            }
+        }
+        .None => refused()
+    }
+}
+
+/// Test only: reads past the end on purpose, to see that a fault in Blood comes back as an error
+/// and does not close the program that loaded us.
+@export("lcp_test_trap")
+pub fn test_trap(xs: [u32], at: u64) -> u32 { xs[at] }

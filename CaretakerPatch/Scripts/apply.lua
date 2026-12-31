@@ -1,0 +1,184 @@
+-- Reads the values the fixes are about, asks the Blood part what to do, writes the answer
+-- and reads it back. Every engine call is behind a pcall: a fix that cannot be done is
+-- reported once and the others go on.
+local M = {}
+
+-- "Stages[3].ResourceProduction{11}" -> "Stages", 4, "ResourceProduction", {key = 11}. UE4SS counts arrays from 1.
+function M.parse(field)
+    local steps, at = {}, 1
+    while at <= #field do
+        local name, stop = field:match("^%.?([%a_][%w_]*)()", at)
+        local index, stop2 = field:match("^%[(%d+)%]()", at)
+        local key, stop3 = field:match("^{(%d+)}()", at)
+        if name then steps[#steps + 1] = name at = stop
+        elseif index then steps[#steps + 1] = math.tointeger(index) + 1 at = stop2
+        elseif key then steps[#steps + 1] = { key = math.tointeger(key) } at = stop3
+        else error("bad field " .. field) end
+    end
+    return steps
+end
+
+-- The thing that holds the last step.
+local function holder(object, steps)
+    local h = object
+    for i = 1, #steps - 1 do
+        local step = steps[i]
+        if math.type(step) and #h < step then error("only " .. #h .. " entries, wanted " .. step) end
+        h = h[step]
+    end
+    return h, steps[#steps]
+end
+
+local function plain(v)
+    if type(v) == "userdata" and v.get then return v:get() end
+    return v
+end
+
+local function path_of(object)
+    if not object or not object:IsValid() then return "" end
+    return (object:GetFullName():gsub("^%S+ ", ""))
+end
+
+-- "table#key" -> the text in the game's own language, or nil when there is no such entry
+local function entry(name)
+    local tab, key = name:match("^(.+)#(.+)$")
+    local text = StaticFindObject("/Script/Engine.Default__KismetTextLibrary"):TextFromStringTable(FName(tab), key)
+    local s = text:ToString()
+    if s ~= "" and not s:find("MISSING STRING TABLE", 1, true) then return text, s end
+end
+
+-- A text does not say which entry it came from: compared with the two entries, the right one first.
+local function read_text(fix, h, last)
+    local now = h[last]:ToString()
+    for _, name in ipairs({ fix.right, fix.wrong }) do
+        local _, s = entry(name)
+        if s == now then return name end
+    end
+    return ""
+end
+
+local function find(path)
+    local object = StaticFindObject(path)
+    if object and object:IsValid() then return object end
+end
+
+-- The asset a map entry is filed under.
+local function key_of(fix)
+    if not find(fix.right) then LoadAsset(fix.right) end
+    return find(fix.right) or error("not found: " .. fix.right, 0)
+end
+
+local function read(kind, object, steps, fix)
+    local h, last = holder(object, steps)
+    if kind == 7 then
+        local key = key_of(fix)
+        return h[last]:Contains(key) and plain(h[last]:Find(key)) or 0.0
+    end
+    if kind == 4 then return read_text(fix, h, last) end
+    if kind == 5 or kind == 6 then return h[last]:ToString() end
+    if kind == 1 then return path_of(h[last]) end
+    if kind == 3 then return h:Contains(last.key) and plain(h:Find(last.key)) or 0.0 end
+    return h[last]
+end
+
+local function write(kind, object, steps, value, fix)
+    local h, last = holder(object, steps)
+    if kind == 7 then h[last]:Add(key_of(fix), value) elseif kind == 3 then h:Add(last.key, value) else h[last] = value end
+end
+
+-- What a behaviour fix does after the game's own event. The enhancer only learns what is being
+-- made when a craft starts: attached later, it is told here. The craft in hand is the first in the queue.
+local after = {}
+function after.CurrentFabricationItem(id, enhancer)
+    local fabricator = enhancer.Fabricator
+    if not fabricator:IsValid() or #fabricator.ItemQueue < 1 then return end
+    local item = fabricator.ItemQueue[1].Item
+    if not item:IsValid() then return end
+    local known = enhancer.CurrentFabricationItem.Item
+    local right = known:IsValid() and known:GetAddress() == item:GetAddress()
+    if LcpFix(id, right and 1.0 or 0.0) == 1 then enhancer.CurrentFabricationItem.Item = item end
+end
+
+-- Listens to the event once; again when the game has loaded the blueprint anew.
+local function listen(id, fix, event, say)
+    if fix.heard == event:GetAddress() then return "fine" end
+    local work = after[fix.steps[1]] or error("no such behaviour: " .. fix.steps[1], 0)
+    RegisterHook(fix.path, function(context)
+        local ok, why = pcall(function() work(id, context:get()) end)
+        if not ok and not fix.told then
+            fix.told = true
+            say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
+        end
+    end)
+    fix.heard = event:GetAddress()
+    return "fixed"
+end
+
+-- One fix -> "fixed", "fine" (nothing wrong there), "absent" (not in memory now) or "failed", why
+function M.one(id, list, say)
+    local fix = list[id]
+    local object = find(fix.path)
+    if not object then return "absent" end
+    if fix.kind == 8 then return listen(id, fix, object, say) end
+    local now = read(fix.kind, object, fix.steps, fix)
+    if fix.kind == 4 then
+        if LcpFixRef(id, now) ~= 1 then return "fine" end
+        local text = entry(fix.right)
+        if not text then return "failed", "not found: " .. fix.right end
+        write(4, object, fix.steps, text)
+        if read(4, object, fix.steps, fix) ~= fix.right then return "failed", "still the old text" end
+    elseif fix.kind == 5 or fix.kind == 6 then
+        if LcpFixRef(id, now) ~= 1 then return "fine" end
+        local words = fix.right
+        if fix.kind == 6 then
+            local from, to = now:find(fix.wrong, 1, true)
+            words = now:sub(1, from - 1) .. fix.right .. now:sub(to + 1)
+        end
+        write(5, object, fix.steps, StaticFindObject("/Script/Engine.Default__KismetTextLibrary"):Conv_StringToText(words))
+        if read(5, object, fix.steps) ~= words then return "failed", "still the old words" end
+    elseif fix.kind == 1 then
+        if LcpFixRef(id, now) ~= 1 then return "fine" end
+        local right
+        if fix.right ~= "" then
+            right = find(fix.right)
+            if not right then LoadAsset(fix.right) right = find(fix.right) end
+            if not right then return "failed", "not found: " .. fix.right end
+        end
+        write(1, object, fix.steps, right)
+        now = read(1, object, fix.steps)
+        if now ~= fix.right then return "failed", "still " .. now end
+    else
+        local what, value = LcpFix(id, now)
+        if what ~= 1 then return "fine" end
+        write(fix.kind, object, fix.steps, value, fix)
+        now = read(fix.kind, object, fix.steps, fix)
+        if LcpFix(id, now) ~= 0 or math.abs(now - value) > 1e-6 then return "failed", "still " .. tostring(now) end
+    end
+    return "fixed"
+end
+
+function M.list()
+    local list = {}
+    for id = 1, LcpCount() or 0 do
+        list[id] = { title = LcpInfo(id, 0), path = LcpInfo(id, 1), steps = M.parse(LcpInfo(id, 2)), right = LcpInfo(id, 3), kind = LcpInfo(id, 4), wrong = LcpInfo(id, 5) }
+    end
+    return list
+end
+
+-- All fixes once. say(text) is told of what was fixed and, once each, of what could not be.
+function M.pass(list, say)
+    local n = { fixed = 0, fine = 0, absent = 0, failed = 0 }
+    for id, fix in ipairs(list) do
+        local ok, what, why = pcall(M.one, id, list, say)
+        if not ok then what, why = "failed", what end
+        n[what] = n[what] + 1
+        if what == "fixed" then say("fixed: " .. fix.title)
+        elseif what == "failed" and not fix.told then
+            fix.told = true
+            say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
+        end
+    end
+    return n
+end
+
+return M

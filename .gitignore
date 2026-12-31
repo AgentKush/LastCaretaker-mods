@@ -1,0 +1,4 @@
+Release/
+out/
+__pycache__/
+src/paths.ps1

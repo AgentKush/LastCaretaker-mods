@@ -1,0 +1,98 @@
+# Nexus Mods page: Caretaker Patch
+
+Text for the Nexus Mods upload form. The description is in Nexus BBCode.
+
+## Name
+Caretaker Patch - Unofficial Bug Fixes
+
+## Version
+0.6.0
+
+## Category
+Miscellaneous (the category the other mods for this game use)
+
+## Summary (max 255 characters)
+Unofficial patch with 31 small fixes: rutile veins drop their last nugget, a Duplicator attached mid-craft works, empty containers no longer turn into batteries, wrong explosions, swapped texts. No settings. Needs UE4SS.
+
+## File
+`Release\CaretakerPatch-0.6.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
+
+## Image
+`Release\CaretakerPatch-image-16x9.png`
+
+## Requirements
+- UE4SS v4.0.0: https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0
+
+## Tags
+AI-generated content tags, as on the earlier mods.
+
+## Description (BBCode)
+
+```
+[size=5][b]Caretaker Patch[/b][/size]
+
+An unofficial patch for mistakes in the game's own data and logic: a wrong link, a number that doesn't match its description, a missing entry in a list. It adds no new content and doesn't rebalance anything. No keys, no settings.
+
+A fix only applies while the game still has the exact wrong value. If an update or another mod has already changed it, the patch leaves it alone.
+
+Made for game build [b]27464364[/b].
+
+[size=4][b]What it fixes[/b][/size]
+
+[b]Items and loot[/b]
+[list]
+[*]The last nugget of a [b]rutile vein[/b] drops when you mine it out or blow it up, as with other ores. [i](tested in play)[/i]
+[*]An empty small [b]diesel[/b], petrol, fresh water or oxygen container leaves its own empty container behind, not an empty battery. [i](diesel tested in play)[/i]
+[*]The rotten shark has a 5% chance to appear in its loot list, not 105%.
+[/list]
+
+[b]Machines and plants[/b]
+[list]
+[*]A [b]Quantum Duplicator[/b] or Entanglement Lens attached halfway through a craft copies the item being made. Before, it could use up a charge and copy nothing. [i](Duplicator tested in play)[/i]
+[*]The [b]Aleppo Pine[/b] also makes oxygen in its fourth growth stage. [i](tested in play)[/i]
+[/list]
+
+[b]Explosions[/b]
+[list]
+[*]A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol.
+[*]These no longer explode like a big gas tank when destroyed: conveyor junction, item filter, item request, stock controller, dehumidifier and vacuum (DataFreight Converter).
+[/list]
+
+[b]Texts[/b]
+[list]
+[*]The Charge Injector says 25% power and 25% health, which is what it really uses and gives.
+[*]The pear and its seed had each other's descriptions, and a grown pear tree is called "Pear Tree", not "Orchard Seed".
+[*]The Thick Mounted Data Cable skill says it carries data, not gas.
+[*]The transfer gate and electric heater blueprints have their proper names and descriptions.
+[*]"NDNs Node 210,-2" is written like the other nodes.
+[*]Typos in the DataFreight Converter description and the survival guide.
+[/list]
+
+The fixes marked [i]tested in play[/i] were tried in the game with and without the patch. The others were checked against the game's data, and most of them read back in the running game. If one doesn't work for you, tell me in the comments. Some text fixes only work with the game in English.
+
+[b]Looking for The Forbidden Fruit's pears?[/b] The item is called "Child of the Orchard".
+
+[size=4][b]Install[/b][/size]
+[list=1]
+[*]Install [url=https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0]UE4SS v4.0.0[/url] into [i]Voyage\Voyage\Binaries\Win64[/i] in your Steam library (the folder with VoyageSteam-Win64-Shipping.exe). If you use Caretakers Multiplayer you already have it.
+[*]Extract this mod's zip into that same folder. It lands in [i]ue4ss\Mods\CaretakerPatch[/i].
+[*]Start the game.
+[/list]
+To see what it did, open [i]ue4ss\UE4SS.log[/i] and look for [CaretakerPatch].
+
+[size=4][b]Uninstall[/b][/size]
+Delete [i]ue4ss\Mods\CaretakerPatch[/i].
+
+[size=4][b]Good to know[/b][/size]
+[list]
+[*][b]It doesn't write to your save files or the game's files.[/b] Everything is changed in memory each time you play. Items you got while playing with it are ordinary items and stay.
+[*][b]Multiplayer:[/b] tested together with Caretakers Multiplayer on the host's PC only. Not tested with other players connected.
+[*]After a game update it may have less to do, or need an update itself.
+[*]It contains two small DLLs. Neither goes online, and the full source is on GitHub.
+[/list]
+
+[size=4][b]Source[/b][/size]
+[url=https://github.com/AgentKush/LastCaretaker-mods]github.com/AgentKush/LastCaretaker-mods[/url] (GPL-3.0)
+
+Fan-made; not connected with the makers of the game.
+```

@@ -1,0 +1,103 @@
+# The Last Caretaker mods
+
+Mods for [The Last Caretaker](https://store.steampowered.com/app/1783560/), run by the UE4SS mod loader.
+
+| Mod | What it does |
+|---|---|
+| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 31 small fixes for bugs in the game |
+
+Fan-made; not connected with the makers of the game.
+
+## Caretaker Patch
+
+An unofficial patch for mistakes in the game's own data and logic: a wrong link, a number that doesn't match
+its description, a missing entry in a list. It adds no new content and doesn't rebalance anything.
+Made for game build **27464364**.
+
+A fix only applies while the game still has the exact wrong value. If an update or another mod has already
+changed it, the patch leaves it alone.
+
+### What it fixes
+
+**Items and loot**
+- The last nugget of a **rutile vein** drops when you mine it out or blow it up, as with other ores. *(tested in play)*
+- An empty small **diesel**, petrol, fresh water or oxygen container leaves its own empty container behind, not
+  an empty battery. *(diesel tested in play)*
+- The rotten shark has a 5% chance to appear in its loot list, not 105%.
+
+**Machines and plants**
+- A **Quantum Duplicator** or Entanglement Lens attached halfway through a craft copies the item being made.
+  Before, it could use up a charge and copy nothing. *(Duplicator tested in play)*
+- The **Aleppo Pine** also makes oxygen in its fourth growth stage. *(tested in play)*
+
+**Explosions**
+- A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol.
+- These no longer explode like a big gas tank when destroyed: conveyor junction, item filter, item request,
+  stock controller, dehumidifier and vacuum (DataFreight Converter).
+
+**Texts**
+- The Charge Injector says 25% power and 25% health, which is what it really uses and gives.
+- The pear and its seed had each other's descriptions, and a grown pear tree is called "Pear Tree", not
+  "Orchard Seed".
+- The Thick Mounted Data Cable skill says it carries data, not gas.
+- The transfer gate blueprint has its own name and description instead of the electric heater's, and the
+  electric heater blueprint has its full name.
+- "NDNs Node 210,-2" is written like the other nodes, in its name, on its marker and on the map.
+- Typos in the DataFreight Converter description and the survival guide's battery text.
+
+The fixes marked *tested in play* were tried in the game with and without the patch. The others were checked
+against the game's data, and most of them read back in the running game. If one doesn't work for you, please
+[open an issue](https://github.com/AgentKush/LastCaretaker-mods/issues).
+
+Some of the text fixes only work with the game in English.
+
+**Looking for The Forbidden Fruit's pears?** The item is called "Child of the Orchard".
+
+### Install
+1. Install [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) into
+   `Voyage\Voyage\Binaries\Win64` in your Steam library (the folder with `VoyageSteam-Win64-Shipping.exe`).
+   If you use Caretakers Multiplayer you already have it.
+2. Extract the Caretaker Patch zip into that same folder. It lands in `ue4ss\Mods\CaretakerPatch`.
+3. Start the game. There are no keys or settings.
+
+To see what it did, open `ue4ss\UE4SS.log` and look for `[CaretakerPatch]`.
+
+### Uninstall
+Delete `ue4ss\Mods\CaretakerPatch`.
+
+### Good to know
+- **It doesn't write to your save files or the game's files.** Everything is changed in memory each time you play. Items you
+  got while playing with it are ordinary items and stay.
+- **Multiplayer:** tested together with [Caretakers Multiplayer](https://github.com/Bemno/Caretakers-Multiplayer)
+  on the host's PC only. Not tested with other players connected.
+- **After a game update** it may have less to do, or need an update itself.
+- It also guards against one crash seen with UE4SS, where a hook's code loses its permission to run. If that
+  happens, the patch gives the permission back and writes a line in the log.
+
+### What is in it
+| File | What it is |
+|---|---|
+| `Scripts\*.lua` | Reads the values, writes the fixes. Plain text |
+| `dlls\lcp_core.dll` | The list of fixes and the decision whether to apply one, written in [Blood](https://github.com/anomalyco/blood) |
+| `dlls\main.dll` | Joins the two, and holds the crash guard. C++ |
+
+Neither DLL goes online.
+
+### Build it yourself
+The source is in [`src/CaretakerPatch`](src/CaretakerPatch). You need PowerShell 7, Python 3, the Visual Studio C++
+build tools, Blood 0.0.28 with LLVM, and a checkout of [meigrafd's Caretakers Multiplayer](https://github.com/meigrafd/Caretakers-Multiplayer) (for its build helper). Copy
+`src/paths.example.ps1` to `src/paths.ps1`, fill in your folders, then:
+
+```powershell
+./src/Build-CaretakerPatch.ps1
+```
+
+```powershell
+./Tools/Package.ps1
+```
+
+With `-Check` the build also compares the fixes with your own JSON export of the game's data and runs the tests,
+which need that export and the UE4SS source. No game files are in this repo.
+
+## Licence
+[GPL-3.0](LICENSE). Parts from others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
