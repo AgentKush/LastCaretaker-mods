@@ -14,6 +14,8 @@ An unofficial patch for mistakes in the game's own data and logic: a wrong link,
 its description, a missing entry in a list. It adds no new content and doesn't rebalance anything.
 Made for game build **27464364**.
 
+**Download:** [Nexus Mods](https://www.nexusmods.com/thelastcaretaker/mods/613)
+
 A fix only applies while the game still has the exact wrong value. If an update or another mod has already
 changed it, the patch leaves it alone.
 
