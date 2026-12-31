@@ -24,9 +24,9 @@ function RegisterHook(path, f) hooks[#hooks + 1] = { path = path, f = f } end
 local function At(o) address = address + 1 local a = address o.GetAddress = function() return a end o.IsValid = o.IsValid or function() return true end return o end
 
 local list = apply.list()
-check(#list == 31, "31 fixes")
+check(#list == 34, "34 fixes")
 for id, f in ipairs(list) do check(f.title and f.path:find("^/Game/") and #f.steps > 0 and f.kind >= 1 and f.kind <= 8, "fix " .. id .. " is complete") end
-check(LcpInfo(32, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(32, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 32 or 0")
+check(LcpInfo(35, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(35, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 35 or 0")
 local s = apply.parse("Stages[3].ResourceProduction{11}")
 check(#s == 4 and s[1] == "Stages" and s[2] == 4 and s[3] == "ResourceProduction" and s[4].key == 11, "field path")
 check(not pcall(apply.parse, "A..B"), "bad field path")
@@ -34,7 +34,7 @@ check(not pcall(apply.parse, "A..B"), "bad field path")
 local said = {}
 local function pass() said = {} return apply.pass(list, function(t) said[#said + 1] = t end) end
 local n = pass()
-check(n.absent == 31 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
+check(n.absent == 34 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
 
 -- The game as it ships (WRONG comes from the exported data).
 local function place(f, value)
@@ -67,7 +67,7 @@ for id, f in ipairs(list) do
 end
 n = pass()
 for _, t in ipairs(said) do if t:find("could not") then print(t) end end
-check(n.fixed == 31 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
+check(n.fixed == 34 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
 for id, f in ipairs(list) do
     local v = get[id]()
     if f.kind == 4 then check(v:ToString() == texts[f.right] and v:ToString() ~= texts[f.wrong], "right text " .. id) end
@@ -75,16 +75,16 @@ for id, f in ipairs(list) do
     if f.kind == 6 then local a, b = wrong[id]:find(f.wrong, 1, true) check(v:ToString() == wrong[id]:sub(1, a - 1) .. f.right .. wrong[id]:sub(b + 1) and not v:ToString():find(f.wrong, 1, true), "right phrase " .. id) end
     if f.kind == 1 then check((v and v.path or "") == f.right, "right reference " .. id) end
 end
-check(get[13]() == 0.05 and get[14]() == 25.0 and get[15]() == 25.0 and get[16]() == 0.05 and get[27]() == 1.0, "right numbers")
+check(get[13]() == 0.05 and get[14]() == 25.0 and get[15]() == 25.0 and get[16]() == 1000000.0 and get[27]() == 1.0, "right numbers")
 n = pass()
-check(n.fine == 31 and #said == 0, "a second pass changes nothing")
+check(n.fine == 34 and #said == 0, "a second pass changes nothing")
 
 -- Somebody else's values stay.
 place(list[5], Obj("/Game/Other.Other")) place(list[16], 0.5) place(list[13], 0.01)
 n = pass()
-check(n.fine == 31 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
+check(n.fine == 34 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
 place(list[7], null)
-check(pass().fine == 31, "already empty stays empty")
+check(pass().fine == 34, "already empty stays empty")
 
 -- A map entry under an asset: another value there stays, other entries stay, no asset: untouched.
 do
@@ -101,12 +101,12 @@ end
 -- A behaviour: listens once, puts right only what is wrong, listens again to a blueprint loaded anew.
 do
     local f = list[31]
-    check(#hooks == 1 and hooks[1].path == f.path, "listens once")
+    check(#hooks == 2 and hooks[1].path == f.path, "listens once")
     local gone = At({ IsValid = function() return false end })
     local made, older = At({}), At({})
     local function run(known, queue, fab)
         local e = { CurrentFabricationItem = { Item = known }, Fabricator = fab or At({ ItemQueue = queue }) }
-        hooks[#hooks].f({ get = function() return e end })
+        hooks[1].f({ get = function() return e end })
         return e.CurrentFabricationItem.Item
     end
     check(run(gone, { { Item = made } }) == made, "told what is being made")
@@ -116,8 +116,28 @@ do
     said = {} hooks[1].f({ get = function() error("gone") end }) hooks[1].f({ get = function() error("gone") end })
     check(#said == 0 or #said == 1, "an error there does not reach the game")
     f.told = nil
-    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 2 and pass().fixed == 0 and #hooks == 2, "a blueprint loaded anew")
+    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 3 and pass().fixed == 0 and #hooks == 3, "a blueprint loaded anew")
     check(LcpFix(31, 0.0) == 1 and LcpFix(31, 1.0) == 0 and LcpFixRef(31, "x") == -1, "asked with a number")
+end
+
+-- An enhancer that moved: only another fabricator's cancel, during a craft on its own, locks it again.
+do
+    local f = list[32]
+    check(hooks[2].path == f.path, "listens to the cancel")
+    local gone = At({ IsValid = function() return false end })
+    local new, old = At({ ItemQueue = { {} } }), At({ ItemQueue = {} })
+    local function cancel(own, source)
+        local calls = {}
+        local e = { Fabricator = own, UpdateInteractEnabled = function(_, on) calls[#calls + 1] = on end }
+        hooks[2].f({ get = function() return e end }, { get = function() return source end })
+        return #calls == 1 and calls[1] == false, #calls
+    end
+    check(cancel(new, old), "a cancel on the old one: locked again")
+    for what, c in pairs({ ["its own cancel"] = { new, new }, ["nothing being made"] = { old, new }, ["taken off"] = { gone, old }, ["no source"] = { new, gone } }) do
+        local _, calls = cancel(c[1], c[2]) check(calls == 0, what .. ": left alone")
+    end
+    f.told = nil hooks[2].f({ get = function() return { Fabricator = new } end }) check(not f.told, "no source given: no error")
+    check(LcpFix(32, 0.0) == 1 and LcpFix(32, 1.0) == 0, "asked with a number")
 end
 
 -- A right asset that is not to be had: that one fails, told once, the value is untouched.
@@ -155,5 +175,5 @@ place(list[25], Text(list[25].wrong:sub(1, -2))) check(pass().fixed == 0, "a cut
 place(list[19], Text("My Blueprint")) check(pass().fixed == 0, "only the exact name")
 check(LcpFix(18, 1.0) == -1 and LcpFix(17, 1.0) == -1 and LcpFixRef(17, x.wrong) == 1 and LcpFixRef(17, x.right) == 0 and LcpFix(1, 1.0) == -1 and LcpFixRef(16, "x") == -1 and LcpFix("x", 1.0) == nil and LcpFixRef(1, nil) == nil and LcpFix(-1, 1.0) == nil, "wrong input")
 check(LcpFixRef(1, ("x"):rep(100000)) == 0, "a very long path")
-check(LcpSelfTest() and LcpFix(16, 1.05) == 1, "fault in Blood comes back as an error")
+check(LcpSelfTest() and LcpFix(16, 0.0) == 1, "fault in Blood comes back as an error")
 print(checks .. " checks ok")

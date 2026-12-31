@@ -99,12 +99,20 @@ function after.CurrentFabricationItem(id, enhancer)
     if LcpFix(id, right and 1.0 or 0.0) == 1 then enhancer.CurrentFabricationItem.Item = item end
 end
 
+-- A moved enhancer still hears the fabricator it came from: a craft cancelled there unlocked it in
+-- the middle of a craft on the new one. Its own fabricator's cancel unlocks it as before.
+function after.InteractEnabled(id, enhancer, source)
+    local own = enhancer.Fabricator
+    if not own:IsValid() or not source or not source:IsValid() or #own.ItemQueue < 1 then return end
+    if LcpFix(id, own:GetAddress() == source:GetAddress() and 1.0 or 0.0) == 1 then enhancer:UpdateInteractEnabled(false) end
+end
+
 -- Listens to the event once; again when the game has loaded the blueprint anew.
 local function listen(id, fix, event, say)
     if fix.heard == event:GetAddress() then return "fine" end
     local work = after[fix.steps[1]] or error("no such behaviour: " .. fix.steps[1], 0)
-    RegisterHook(fix.path, function(context)
-        local ok, why = pcall(function() work(id, context:get()) end)
+    RegisterHook(fix.path, function(context, first)
+        local ok, why = pcall(function() work(id, context:get(), first and first:get()) end)
         if not ok and not fix.told then
             fix.told = true
             say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")

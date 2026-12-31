@@ -83,7 +83,7 @@ pub fn fix_for(id: u32) -> Option<Fix> {
         13 => .Some(num_fix(3, "The Aleppo Pine makes oxygen in its fourth growth stage too", "/Game/Data/Assets/Farming/Eden_Trees/DA_Seed_AleppoPine.DA_Seed_AleppoPine", "Stages[3].ResourceProduction{11}", 0.0f64, 0.05f64))
         14 => .Some(num_fix(3, "The Charge Injector text says 25% power, which is what it uses", "/Game/Data/Assets/Consumables/DA_Consumable_ChargeInjector.DA_Consumable_ChargeInjector:VoyagePropertyModuleResourceConversion_0", "Conversion.Inputs{0}", 20.0f64, 25.0f64))
         15 => .Some(num_fix(3, "The Charge Injector text says 25% health, which is what it gives", "/Game/Data/Assets/Consumables/DA_Consumable_ChargeInjector.DA_Consumable_ChargeInjector:VoyagePropertyModuleResourceConversion_0", "Conversion.Outputs{7}", 20.0f64, 25.0f64))
-        16 => .Some(num_fix(2, "The rotten shark's spawn chance is 5%, not 105%", "/Game/Blueprints/BP_Layered_ItemSpawner_HigherTier.Default__BP_Layered_ItemSpawner_HigherTier_C", "SpawnItems[0].Items[20].SpawnChance", 1.05f64, 0.05f64))
+        16 => .Some(num_fix(3, "F.E.L.I.S. no longer turns on its own caretaker after a few stray hits", "/Game/Blueprints/AI/Characters/RollerBoi/BP_NPC_RollerBoi_ProcWalk_Mini_Test.Default__BP_NPC_RollerBoi_ProcWalk_Mini_Test_C:VoyageAI", "DamageToleranceMap{0}", 0.0f64, 1000000.0f64))
         17 => .Some(text_fix("The Thick Mounted Data Cable skill says it transfers data, not gas", "/Game/Data/Assets/Skill/Cables/DA_Skill_Engineering_Mounted_Cable_Data.DA_Skill_Engineering_Mounted_Cable_Data", "Description", "/Game/LocalizationStringTables/ST_Cables.ST_Cables#MountedCable_Gas_Thick_Desc", "/Game/LocalizationStringTables/ST_Cables.ST_Cables#MountedCable_Data_Thick_Desc"))
         18 => .Some(words_fix(5, "The DataFreight Converter text spells amounts right", "/Game/Data/Assets/Modules/DA_Item_Module_Vacuum.DA_Item_Module_Vacuum:VoyagePropertyDescription_0", "ShortDescription", "Converts physical matter into data stream using massive amonts of electricity and transfers items from one place to another using data cables", "Converts physical matter into data stream using massive amounts of electricity and transfers items from one place to another using data cables"))
         19 => .Some(words_fix(5, "The transfer gate blueprint has its own name", "/Game/Data/Assets/Loot/New/TrashTrash/DA_Prop_Player_Portal_ScanObject.DA_Prop_Player_Portal_ScanObject", "Name", " Blueprint", "Local Transfer Gate Blueprint"))
@@ -99,6 +99,9 @@ pub fn fix_for(id: u32) -> Option<Fix> {
         29 => .Some(text_fix("The pear seed is described as a seed, not as a tree", "/Game/Data/Assets/Farming/DA_Seed_Coffee.DA_Seed_Coffee", "Description", "/Game/LocalizationStringTables/ST_Food.ST_Food#Plant_Seed_Pear_Tree_Desc", "/Game/LocalizationStringTables/ST_Food.ST_Food#Grown_Food_Pear_Desc"))
         30 => .Some(words_fix(5, "A grown pear tree is called a pear tree, not a seed", "/Game/Data/Assets/Farming/DA_Seed_Coffee.DA_Seed_Coffee", "MaturedName", "Orchard Seed", "Pear Tree"))
         31 => .Some(num_fix(8, "A Duplicator or Entanglement Lens attached during a craft copies that craft, not an older one or nothing", "/Game/Blueprints/Modules/Enhancers/BP_Module_Enhancer_Base.BP_Module_Enhancer_Base_C:OnConnectionChanged_Event", "CurrentFabricationItem", 0.0f64, 1.0f64))
+        32 => .Some(num_fix(8, "An enhancer moved to another fabricator stays locked when a craft is cancelled on the old one", "/Game/Blueprints/Modules/Enhancers/BP_Module_Enhancer_Base.BP_Module_Enhancer_Base_C:CancelFabricationDelegate_Event", "InteractEnabled", 0.0f64, 1.0f64))
+        33 => .Some(ref_fix("The Star Child log is not handed out a second time", "/Game/Data/LogData/DA_Log_65.DA_Log_65", "Selector", "/Game/Data/LogData/DA_Log_65.DA_Log_65:BP_Log_Selector_PickUp_Any_Memory_C_0", ""))
+        34 => .Some(words_fix(5, "The seed vault terminal spells Authorization right", "/Game/Maps/VoyageWorld2/_Generated_/960ZT5VYI026QOTWWR0AFJQUD.VoyageWorld2:PersistentLevel.BP_Module_Terminal_C_UAID_7C10C945F1BF3F6E02_4bd8921c9fb06eef_1410370632.BP_Cmd_Run_QuestLogic_C_0.BP_QuestLogic_Branch_C_2.BP_QuestLogic_Sequential_C_1.BP_QuestLogic_LaunchPecoApp_C_0.BP_Terminal_Message_App_C_0", "TextLines[0]", "Seed Vault Prometheus Authorizarion already acquired.", "Seed Vault Prometheus Authorization already acquired."))
         _ => .None
     }
 }
@@ -144,7 +147,7 @@ fn put(s: str, mut out: [u8]) -> i32 {
 pub fn abi_version() -> u32 { 4 }
 
 @export("lcp_count")
-pub fn count() -> u32 { 31 }
+pub fn count() -> u32 { 34 }
 
 /// 0 for a fix there is none of.
 @export("lcp_kind")

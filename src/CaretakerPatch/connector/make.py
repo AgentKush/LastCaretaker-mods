@@ -59,7 +59,7 @@ for case in ("one", "threads", "one-dll", "must-no-guard", "must-plain", "must-i
 
 runner = OUT / "t/run.lua"
 runner.write_text(f"SCRIPTS = [[{MOD / 'Scripts'}]] WRONG_FILE = [[{OUT / 'wrong.lua'}]]\ndofile([[{HERE / 'test/test_patch.lua'}]])\n"
-                  "assert(FakeReinstall(true)) assert(LcpFix(16, 1.05) == 1) assert(LcpGuard() == 0 and LcpGuard(1) == nil) print('reinstall ok')\n")
+                  "assert(FakeReinstall(true)) assert(LcpFix(14, 20.0) == 1) assert(LcpGuard() == 0 and LcpGuard(1) == nil) print('reinstall ok')\n")
 done = subprocess.run([OUT / "t/host.exe", MOD / "dlls/main.dll", runner], cwd=OUT / "t", capture_output=True, text=True, timeout=30)
 print(done.stdout + done.stderr, "exit", done.returncode)
 
@@ -67,7 +67,7 @@ print(done.stdout + done.stderr, "exit", done.returncode)
 bare = OUT / "bare"
 bare.mkdir(exist_ok=True)
 shutil.copy(OUT / "main.dll", bare)
-(bare / "r.lua").write_text("assert(LcpVersion() == nil) assert(LcpFix(16, 1.05) == nil) assert(LcpCount() == nil) assert(LcpInfo(1, 0) == nil) assert(LcpFixRef(1, '') == nil) assert(LcpSelfTest() == false) print('missing DLL ok')\n")
+(bare / "r.lua").write_text("assert(LcpVersion() == nil) assert(LcpFix(14, 20.0) == nil) assert(LcpCount() == nil) assert(LcpInfo(1, 0) == nil) assert(LcpFixRef(1, '') == nil) assert(LcpSelfTest() == false) print('missing DLL ok')\n")
 done2 = subprocess.run([OUT / "t/host.exe", bare / "main.dll", bare / "r.lua"], cwd=OUT / "t", capture_output=True, text=True, timeout=30)
 print(done2.stdout + done2.stderr, "exit", done2.returncode)
 sys.exit(done.returncode or done2.returncode or not ok)

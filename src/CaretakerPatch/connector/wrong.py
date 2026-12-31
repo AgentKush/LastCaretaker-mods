@@ -22,6 +22,13 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
         fs = json.dumps(json.loads((R.parents[2] / "Scripts/Voyage/Content" / (path.split(".")[0].removeprefix("/Game/") + ".json")).read_text(encoding="utf8")))
         import subprocess
         code = subprocess.run([sys.executable, "-X", "utf8", "-B", "code.py", path.split(".")[0].rsplit("/", 1)[1]], cwd=os.environ["LCP_SCRIPT_READER"], capture_output=True, text=True, encoding="utf8").stdout.splitlines()
+        if field == "InteractEnabled":  # taken off: Cancel is never let go, Start is let go twice
+            gone = [re.search(r"Fabricator\.(\w+),", l)[1] for l in code if "RemoveMulticastDelegate{" in l and "Fabricator." in l]
+            added = [l for l in code if "AddMulticastDelegate{" in l and "CancelFabricationDelegate" in l]
+            ok = gone == ["FinishFabricationDelegate", "StartFabricationDelegate", "StartFabricationDelegate"] and len(added) == 1
+            out.append("0.0")
+            if not ok: bad += 1; print("DIFFERS", m[1], gone)
+            continue
         at = [i for i, l in enumerate(code) if re.match(r" *\d+ %s = " % field, l)]
         ok = path.rsplit(":", 1)[1] in fs and len(at) == 1 and "ItemQueue" in code[at[0] - 1] and "UpdateInteractEnabled(False)" in code[at[0] - 2]
         out.append("0.0")
@@ -41,7 +48,8 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
         if step[0] == "[": v = v[int(step[1:-1])]
         elif step[0] == "{":
             want = {0: "Electricity", 7: "Custom1", 11: "Oxygen"}[int(step[1:-1])]
-            v = next((e["Value"] for e in v if e["Key"].endswith("::" + want)), 0.0)
+            if field.startswith("DamageToleranceMap"): want = "Player"
+            v = next((e["Value"] for e in v or [] if e["Key"].endswith("::" + want)), 0.0)
         else: v = v.get(step) if v is not None else None
     if m[2] == "entry":  # nobody filed under this asset yet, and the asset is there
         ok = v is None or not any(strs[3] in e["Key"] for e in v)

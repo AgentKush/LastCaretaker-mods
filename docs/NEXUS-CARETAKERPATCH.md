@@ -6,19 +6,19 @@ Text for the Nexus Mods upload form. The description is in Nexus BBCode.
 Caretaker Patch - Unofficial Bug Fixes
 
 ## Version
-0.6.0
+0.7.0
 
 ## Category
 Miscellaneous (the category the other mods for this game use)
 
 ## Summary (max 255 characters)
-Unofficial patch with 31 small fixes: rutile veins drop their last nugget, a Duplicator attached mid-craft works, empty containers no longer turn into batteries, wrong explosions, swapped texts. No settings. Needs UE4SS.
+Unofficial patch with 34 small fixes: rutile veins drop their last nugget, a Duplicator attached mid-craft works, empty containers no longer turn into batteries, wrong explosions, swapped texts. No settings. Needs UE4SS.
 
 ## File
-`Release\CaretakerPatch-0.6.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
+`Release\CaretakerPatch-0.7.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
 
 ## Image
-`Release\CaretakerPatch-image-16x9.png`, header `Release\CaretakerPatch-header.png`
+`Release\CaretakerPatch-image-16x9.jpg`, header `Release\CaretakerPatch-header.png`
 
 ## Requirements
 - UE4SS v4.0.0: https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0
@@ -48,20 +48,22 @@ Made for game build [b]27464364[/b].
 [b]Items and loot[/b]
 [list]
 [*]The last nugget of a [b]rutile vein[/b] drops when you mine it out or blow it up, as with other ores. [i](tested in play)[/i]
-[*]An empty small [b]diesel[/b], petrol, fresh water or oxygen container leaves its own empty container behind, not an empty battery. [i](diesel tested in play)[/i]
-[*]The rotten shark has a 5% chance to appear in its loot list, not 105%.
+[*]An empty small [b]diesel[/b], petrol, fresh water or oxygen container leaves its own empty container behind, not an empty battery. [i](tested in play)[/i]
+[*]The [b]Star Child[/b] log is no longer handed out a second time as a separate log with the same text.
 [/list]
 
 [b]Machines and plants[/b]
 [list]
-[*]A [b]Quantum Duplicator[/b] or Entanglement Lens attached halfway through a craft copies the item being made. Before, it could use up a charge and copy nothing. [i](Duplicator tested in play)[/i]
+[*]A [b]Quantum Duplicator[/b] or Entanglement Lens attached halfway through a craft copies the item being made. Before, it could use up a charge and copy nothing. [i](tested in play)[/i]
+[*]An enhancer you moved to another fabricator stays locked during a craft when you cancel one on the old fabricator. Before, that unlocked it. [i](tested in play)[/i]
+[*][b]F.E.L.I.S.[/b] no longer turns on you after a few stray hits. Before, it added up all the damage you did to it, never forgot it, and attacked once that passed 100. [i](threat tested in play)[/i]
 [*]The [b]Aleppo Pine[/b] also makes oxygen in its fourth growth stage. [i](tested in play)[/i]
 [/list]
 
 [b]Explosions[/b]
 [list]
-[*]A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol.
-[*]These no longer explode like a big gas tank when destroyed: conveyor junction, item filter, item request, stock controller, dehumidifier and vacuum (DataFreight Converter).
+[*]A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol. [i](tested in play)[/i]
+[*]These no longer explode like a big gas tank when destroyed: conveyor junction, item filter, item request, stock controller, dehumidifier and vacuum (DataFreight Converter). [i](item filter and dehumidifier tested in play)[/i]
 [/list]
 
 [b]Texts[/b]
@@ -71,7 +73,7 @@ Made for game build [b]27464364[/b].
 [*]The Thick Mounted Data Cable skill says it carries data, not gas.
 [*]The transfer gate and electric heater blueprints have their proper names and descriptions.
 [*]"NDNs Node 210,-2" is written like the other nodes.
-[*]Typos in the DataFreight Converter description and the survival guide.
+[*]Typos in the DataFreight Converter description, the survival guide and a seed vault terminal message.
 [/list]
 
 The fixes marked [i]tested in play[/i] were tried in the game with and without the patch. The others were checked against the game's data, and most of them read back in the running game. If one doesn't work for you, tell me in the comments. Some text fixes only work with the game in English.
@@ -92,7 +94,7 @@ Delete [i]ue4ss\Mods\CaretakerPatch[/i].
 [size=4][b]Good to know[/b][/size]
 [list]
 [*][b]It doesn't write to your save files or the game's files.[/b] Everything is changed in memory each time you play. Items you got while playing with it are ordinary items and stay.
-[*][b]Multiplayer:[/b] tested together with Caretakers Multiplayer on the host's PC only. Not tested with other players connected.
+[*][b]Multiplayer:[/b] tested together with Caretakers Multiplayer on the host's PC only. Not tested with other players connected. Without that mod it has only been tested as far as the main menu.
 [*]After a game update it may have less to do, or need an update itself.
 [*]It contains two small DLLs. Neither goes online, and the full source is on GitHub.
 [/list]

@@ -4,7 +4,7 @@ Mods for [The Last Caretaker](https://store.steampowered.com/app/1783560/), run 
 
 | Mod | What it does |
 |---|---|
-| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 31 small fixes for bugs in the game |
+| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 34 small fixes for bugs in the game |
 
 Fan-made; not connected with the makers of the game.
 
@@ -22,18 +22,22 @@ changed it, the patch leaves it alone.
 **Items and loot**
 - The last nugget of a **rutile vein** drops when you mine it out or blow it up, as with other ores. *(tested in play)*
 - An empty small **diesel**, petrol, fresh water or oxygen container leaves its own empty container behind, not
-  an empty battery. *(diesel tested in play)*
-- The rotten shark has a 5% chance to appear in its loot list, not 105%.
+  an empty battery. *(tested in play)*
+- The **Star Child** log is no longer handed out a second time as a separate log with the same text.
 
 **Machines and plants**
 - A **Quantum Duplicator** or Entanglement Lens attached halfway through a craft copies the item being made.
-  Before, it could use up a charge and copy nothing. *(Duplicator tested in play)*
+  Before, it could use up a charge and copy nothing. *(tested in play)*
+- An enhancer you moved to another fabricator stays locked during a craft when you cancel one on the old
+  fabricator. Before, that unlocked it. *(tested in play)*
+- **F.E.L.I.S.** no longer turns on you after a few stray hits. Before, it added up all the damage you did to
+  it, never forgot it, and attacked once that passed 100. *(threat tested in play)*
 - The **Aleppo Pine** also makes oxygen in its fourth growth stage. *(tested in play)*
 
 **Explosions**
-- A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol.
+- A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol. *(tested in play)*
 - These no longer explode like a big gas tank when destroyed: conveyor junction, item filter, item request,
-  stock controller, dehumidifier and vacuum (DataFreight Converter).
+  stock controller, dehumidifier and vacuum (DataFreight Converter). *(item filter and dehumidifier tested in play)*
 
 **Texts**
 - The Charge Injector says 25% power and 25% health, which is what it really uses and gives.
@@ -43,7 +47,8 @@ changed it, the patch leaves it alone.
 - The transfer gate blueprint has its own name and description instead of the electric heater's, and the
   electric heater blueprint has its full name.
 - "NDNs Node 210,-2" is written like the other nodes, in its name, on its marker and on the map.
-- Typos in the DataFreight Converter description and the survival guide's battery text.
+- Typos in the DataFreight Converter description, the survival guide's battery text and a seed vault terminal
+  message ("Authorizarion").
 
 The fixes marked *tested in play* were tried in the game with and without the patch. The others were checked
 against the game's data, and most of them read back in the running game. If one doesn't work for you, please
@@ -70,6 +75,7 @@ Delete `ue4ss\Mods\CaretakerPatch`.
   got while playing with it are ordinary items and stay.
 - **Multiplayer:** tested together with [Caretakers Multiplayer](https://github.com/Bemno/Caretakers-Multiplayer)
   on the host's PC only. Not tested with other players connected.
+  Without that mod it has only been tested as far as the main menu.
 - **After a game update** it may have less to do, or need an update itself.
 - It also guards against one crash seen with UE4SS, where a hook's code loses its permission to run. If that
   happens, the patch gives the permission back and writes a line in the log.

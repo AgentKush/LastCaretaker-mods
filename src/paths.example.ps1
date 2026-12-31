@@ -9,4 +9,4 @@ $env:LCP_MULTIPLAYER    = 'C:\src\Caretakers-Multiplayer'   # https://github.com
 $env:LCP_UE4SS_SOURCE   = 'C:\src\RE-UE4SS'                 # v4.0.0, with its submodules
 $env:LCP_FMT            = 'C:\src\fmt\include'
 $env:LCP_GAME_EXPORT    = 'C:\export'                       # your export: C:\export\Exports\Voyage\Content\...json
-# $env:LCP_SCRIPT_READER = ''   # my own blueprint reader, not in this repo; without it fix 31 isn't looked up
+# $env:LCP_SCRIPT_READER = ''   # my own blueprint reader, not in this repo; without it fixes 31 and 32 aren't looked up
