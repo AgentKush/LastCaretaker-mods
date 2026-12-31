@@ -4,7 +4,7 @@ Mods for [The Last Caretaker](https://store.steampowered.com/app/1783560/), run 
 
 | Mod | What it does |
 |---|---|
-| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 34 small fixes for bugs in the game |
+| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 35 small fixes for bugs in the game |
 
 Fan-made; not connected with the makers of the game.
 
@@ -18,6 +18,10 @@ Made for game build **27464364**.
 
 A fix only applies while the game still has the exact wrong value. If an update or another mod has already
 changed it, the patch leaves it alone.
+
+**Found a bug in the game? Send me as many as you come across** and I'll try to fix them in this mod:
+[open an issue](https://github.com/AgentKush/LastCaretaker-mods/issues). Say what happened, what you expected,
+where you were or which item it was, and how to make it happen again if you know. A screenshot helps.
 
 ### What it fixes
 
@@ -34,6 +38,8 @@ changed it, the patch leaves it alone.
   fabricator. Before, that unlocked it. *(tested in play)*
 - **F.E.L.I.S.** no longer turns on you after a few stray hits. Before, it added up all the damage you did to
   it, never forgot it, and attacked once that passed 100. *(threat tested in play)*
+- A **Transfer Gate** you built no longer stays "busy" for good. It happened when you saved with a link open
+  between two of your gates and loaded that save far away from both. *(tested in play)*
 - The **Aleppo Pine** also makes oxygen in its fourth growth stage. *(tested in play)*
 
 **Explosions**
@@ -74,7 +80,7 @@ Delete `ue4ss\Mods\CaretakerPatch`.
 
 ### Good to know
 - **It doesn't write to your save files or the game's files.** Everything is changed in memory each time you play. Items you
-  got while playing with it are ordinary items and stay.
+  got while playing with it are ordinary items and stay, and a gate it freed stays free once you save.
 - **Multiplayer:** tested together with [Caretakers Multiplayer](https://github.com/Bemno/Caretakers-Multiplayer)
   on the host's PC only. Not tested with other players connected.
   Without that mod it was tested in a new world.
@@ -109,3 +115,6 @@ which need that export and the UE4SS source. No game files are in this repo.
 
 ## Licence
 [GPL-3.0](LICENSE). Parts from others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Support
+The mods are free. If you want to say thanks: [Buy Me a Coffee](https://buymeacoffee.com/agentkush).

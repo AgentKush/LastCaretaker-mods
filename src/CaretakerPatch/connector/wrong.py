@@ -22,6 +22,12 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
         fs = json.dumps(json.loads((R.parents[2] / "Scripts/Voyage/Content" / (path.split(".")[0].removeprefix("/Game/") + ".json")).read_text(encoding="utf8")))
         import subprocess
         code = subprocess.run([sys.executable, "-X", "utf8", "-B", "code.py", path.split(".")[0].rsplit("/", 1)[1]], cwd=os.environ["LCP_SCRIPT_READER"], capture_output=True, text=True, encoding="utf8").stdout.splitlines()
+        if field == "BuiltPortals":  # every gate's console hears of its states, and a built gate's link lasts what apply.lua says
+            lasts = exports("Data/Portal/DA_Portal_Config_Player")[0]["Properties"]["ActiveDuration"]
+            says = re.search(r"LINK_SECONDS = (\d+)", (HERE.parents[2] / "CaretakerPatch/Scripts/apply.lua").read_text(encoding="utf8"))
+            out.append("0.0")
+            if path.rsplit(":", 1)[1] not in fs or not says or float(says[1]) != lasts: bad += 1; print("DIFFERS", m[1], lasts)
+            continue
         if field == "InteractEnabled":  # taken off: Cancel is never let go, Start is let go twice
             gone = [re.search(r"Fabricator\.(\w+),", l)[1] for l in code if "RemoveMulticastDelegate{" in l and "Fabricator." in l]
             added = [l for l in code if "AddMulticastDelegate{" in l and "CancelFabricationDelegate" in l]

@@ -102,6 +102,7 @@ pub fn fix_for(id: u32) -> Option<Fix> {
         32 => .Some(num_fix(8, "An enhancer moved to another fabricator stays locked when a craft is cancelled on the old one", "/Game/Blueprints/Modules/Enhancers/BP_Module_Enhancer_Base.BP_Module_Enhancer_Base_C:CancelFabricationDelegate_Event", "InteractEnabled", 0.0f64, 1.0f64))
         33 => .Some(ref_fix("The Star Child log is not handed out a second time", "/Game/Data/LogData/DA_Log_65.DA_Log_65", "Selector", "/Game/Data/LogData/DA_Log_65.DA_Log_65:BP_Log_Selector_PickUp_Any_Memory_C_0", ""))
         34 => .Some(words_fix(5, "The seed vault terminal spells Authorization right", "/Game/Maps/VoyageWorld2/_Generated_/960ZT5VYI026QOTWWR0AFJQUD.VoyageWorld2:PersistentLevel.BP_Module_Terminal_C_UAID_7C10C945F1BF3F6E02_4bd8921c9fb06eef_1410370632.BP_Cmd_Run_QuestLogic_C_0.BP_QuestLogic_Branch_C_2.BP_QuestLogic_Sequential_C_1.BP_QuestLogic_LaunchPecoApp_C_0.BP_Terminal_Message_App_C_0", "TextLines[0]", "Seed Vault Prometheus Authorizarion already acquired.", "Seed Vault Prometheus Authorization already acquired."))
+        35 => .Some(num_fix(8, "A Transfer Gate saved with its link open is not busy for good", "/Game/Blueprints/Portals/BP_Portal_Console.BP_Portal_Console_C:OnPortalStateChanged", "BuiltPortals", 0.0f64, 1.0f64))
         _ => .None
     }
 }
@@ -147,7 +148,7 @@ fn put(s: str, mut out: [u8]) -> i32 {
 pub fn abi_version() -> u32 { 4 }
 
 @export("lcp_count")
-pub fn count() -> u32 { 34 }
+pub fn count() -> u32 { 35 }
 
 /// 0 for a fix there is none of.
 @export("lcp_kind")

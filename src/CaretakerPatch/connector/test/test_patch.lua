@@ -26,9 +26,9 @@ function FindAllOf(class) asked = class return there end
 local function At(o) address = address + 1 local a = address o.GetAddress = function() return a end o.IsValid = o.IsValid or function() return true end return o end
 
 local list = apply.list()
-check(#list == 34, "34 fixes")
+check(#list == 35, "35 fixes")
 for id, f in ipairs(list) do check(f.title and f.path:find("^/Game/") and #f.steps > 0 and f.kind >= 1 and f.kind <= 8, "fix " .. id .. " is complete") end
-check(LcpInfo(35, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(35, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 35 or 0")
+check(LcpInfo(36, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(36, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 36 or 0")
 local s = apply.parse("Stages[3].ResourceProduction{11}")
 check(#s == 4 and s[1] == "Stages" and s[2] == 4 and s[3] == "ResourceProduction" and s[4].key == 11, "field path")
 check(not pcall(apply.parse, "A..B"), "bad field path")
@@ -36,7 +36,7 @@ check(not pcall(apply.parse, "A..B"), "bad field path")
 local said = {}
 local function pass() said = {} return apply.pass(list, function(t) said[#said + 1] = t end) end
 local n = pass()
-check(n.absent == 34 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
+check(n.absent == 35 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
 
 -- The game as it ships (WRONG comes from the exported data).
 local function place(f, value)
@@ -69,7 +69,7 @@ for id, f in ipairs(list) do
 end
 n = pass()
 for _, t in ipairs(said) do if t:find("could not") then print(t) end end
-check(n.fixed == 34 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
+check(n.fixed == 35 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
 for id, f in ipairs(list) do
     local v = get[id]()
     if f.kind == 4 then check(v:ToString() == texts[f.right] and v:ToString() ~= texts[f.wrong], "right text " .. id) end
@@ -79,14 +79,14 @@ for id, f in ipairs(list) do
 end
 check(get[13]() == 0.05 and get[14]() == 25.0 and get[15]() == 25.0 and get[16]() == 1000000.0 and get[27]() == 1.0, "right numbers")
 n = pass()
-check(n.fine == 34 and #said == 0, "a second pass changes nothing")
+check(n.fine == 35 and #said == 0, "a second pass changes nothing")
 
 -- Somebody else's values stay.
 place(list[5], Obj("/Game/Other.Other")) place(list[16], 0.5) place(list[13], 0.01)
 n = pass()
-check(n.fine == 34 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
+check(n.fine == 35 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
 place(list[7], null)
-check(pass().fine == 34, "already empty stays empty")
+check(pass().fine == 35, "already empty stays empty")
 
 -- A map entry under an asset: another value there stays, other entries stay, no asset: untouched.
 do
@@ -103,7 +103,7 @@ end
 -- A behaviour: listens once, puts right only what is wrong, listens again to a blueprint loaded anew.
 do
     local f = list[31]
-    check(#hooks == 2 and hooks[1].path == f.path, "listens once")
+    check(#hooks == 3 and hooks[1].path == f.path, "listens once")
     local gone = At({ IsValid = function() return false end })
     local made, older = At({}), At({})
     local function run(known, queue, fab)
@@ -121,10 +121,10 @@ do
     local early = At({ CurrentFabricationItem = { Item = gone }, Fabricator = At({ ItemQueue = { { Item = made } } }) })
     local default = At({ CurrentFabricationItem = { Item = gone }, Fabricator = gone })
     there = { gone, default, At({}), early } said = {}
-    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 3 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
+    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 4 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
     check(asked == "BP_Module_Enhancer_Base_C" and early.CurrentFabricationItem.Item == made, "one attached before it listened is told too")
     check(default.CurrentFabricationItem.Item == gone, "one attached to nothing: untouched")
-    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 3 and early.CurrentFabricationItem.Item == gone, "looked at once only")
+    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 4 and early.CurrentFabricationItem.Item == gone, "looked at once only")
     there, f.told = nil, nil
     check(LcpFix(31, 0.0) == 1 and LcpFix(31, 1.0) == 0 and LcpFixRef(31, "x") == -1, "asked with a number")
 end
@@ -147,6 +147,73 @@ do
     end
     f.told = nil hooks[2].f({ get = function() return { Fabricator = new } end }) check(not f.told, "no source given: no error")
     check(LcpFix(32, 0.0) == 1 and LcpFix(32, 1.0) == 0, "asked with a number")
+end
+
+-- Two gates saved with their link open and far away: the record of the dialled one is put right, and the
+-- link they come back with is closed. Every other pair, and every other link, is left alone.
+do
+    check(hooks[3].path == list[35].path, "listens to the gates")
+    local function S(s) return { ToString = function() return s end } end
+    local function P(v) return { get = function() return v end } end
+    local before, rec, gates = FindAllOf, nil, nil
+    local all = At({ BuiltPortals = { ForEach = function(_, f) for k, v in pairs(rec) do f(P(S(k)), P(v)) end end } })
+    function FindAllOf(class) return class == "VoyagePortalSubsystem" and { all } or class == "VoyagePortalComponent" and gates or nil end
+    local function R(link, state, age, placed) return { bPlaced = placed ~= false, LastState = state, LinkedAddress = S(link), SnapshotUtc = os.time() - (age or 1000) } end
+    local function G(name, state, target, pending)
+        local g = At({ PortalState = state, TargetDestination = { Address = S(target or "") }, PendingDestination = { Address = S(pending or "") }, lost = 0 })
+        g.GetPortalAddress = function() return S(name) end
+        g.LoseConnection = function(o) o.lost = o.lost + 1 o.PortalState = 1 end
+        return g
+    end
+    local function event(g) hooks[3].f(P(At({})), P(g)) end
+    local function dial(records, others, to)
+        rec = records local c = G("C", 2, "", to or "A") gates = { c } for _, o in ipairs(others or {}) do gates[#gates + 1] = o end
+        event(c) return c
+    end
+    local function stuck(age) return { A = R("B", 4, age), B = R("A", 4, age), C = R("", 1) } end
+    local c = dial(stuck())
+    check(rec.A.LastState == 1 and rec.B.LastState == 4 and rec.C.LastState == 1, "the dialled gate is free, nothing else is written")
+    c.PortalState = 3 c.TargetDestination.Address = S("A")
+    local a, b = G("A", 4, "B"), G("B", 4, "A") gates = { c, a, b }
+    event(b) event(a) check(a.lost == 1 and b.lost == 1 and c.lost == 0, "both come back: the old link is closed, the dialling gate is not touched")
+    a.PortalState = 4 a.TargetDestination.Address = S("C") event(a) b.PortalState = 4 event(b) check(a.lost == 1 and b.lost == 1, "once only: the new link stays")
+    for what, t in pairs({
+        ["still within its time"] = { stuck(299) }, ["one end written lately"] = { { A = R("B", 4), B = R("A", 4, 10) } },
+        ["the dialled gate is here"] = { stuck(), { G("A", 4, "B") } }, ["its partner is here"] = { stuck(), { G("B", 4, "A") } },
+        ["the partner is closed"] = { { A = R("B", 4), B = R("", 1) } }, ["the partner has another link"] = { { A = R("B", 4), B = R("D", 4), D = R("B", 4) } },
+        ["no such partner"] = { { A = R("B", 4) } }, ["linked with the dialling gate"] = { { A = R("C", 4), C = R("A", 4) } },
+        ["taken down"] = { { A = R("B", 4, 1000, false), B = R("A", 4) } }, ["the partner taken down"] = { { A = R("B", 4), B = R("A", 4, 1000, false) } },
+        ["linked with itself"] = { { A = R("A", 4) } }, ["an unknown gate"] = { stuck(), {}, "Z" } }) do
+        local was = {} for k, v in pairs(t[1]) do was[k] = v.LastState end
+        local d = dial(t[1], t[2], t[3]) for k, v in pairs(rec) do check(v.LastState == was[k], what .. ": left alone") end
+        d.PortalState = 4 d.TargetDestination.Address = S("A") local g = G("A", 4, "B") gates = { d, g } event(g) check(g.lost == 0, what .. ": no link closed")
+    end
+    for what, f in pairs({ ["the dial was given up"] = function(d) d.PortalState = 1 end, ["it dials elsewhere now"] = function(d) d.PortalState = 4 d.TargetDestination.Address = S("Z") end, ["another world"] = function() gates = {} end }) do
+        local d = dial(stuck()) d.PortalState = 3 d.TargetDestination.Address = S("A") local g = G("A", 4, "B") gates = { d } f(d) gates[#gates + 1] = g
+        event(g) check(g.lost == 0, what .. ": the link stays")
+    end
+    c = dial(stuck()) c.PortalState = 3 c.TargetDestination.Address = S("A") a = G("A", 4, "C") gates = { c, a } event(a) check(a.lost == 0, "already linked with the dialling gate: stays")
+    -- Given up and dialled again, by the same gate, by another, or to the other one of the pair.
+    for what, t in pairs({ ["dialled again"] = { "C", "A" }, ["another gate dials"] = { "D", "A" }, ["the partner is dialled"] = { "D", "B" } }) do
+        c = dial(stuck()) c.PortalState = 1 local d = t[1] == "C" and c or G(t[1], 1) d.PortalState = 2 d.PendingDestination.Address = S(t[2]) gates = { c, d } event(d)
+        d.PortalState = 3 d.TargetDestination.Address = S(t[2]) a, b = G("A", 4, "B"), G("B", 4, "A") gates = { c, d, a, b } event(a) event(b)
+        check(a.lost == 1 and b.lost == 1 and d.lost == 0, what .. ": the old link is closed")
+    end
+    -- The partner came back closed and is used for something else.
+    c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") b = G("B", 2, "", "D") gates = { c, b } event(b) b.PortalState = 4 b.TargetDestination.Address = S("D") event(b) check(b.lost == 0, "a new link of the partner stays")
+    c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") b = G("B", 4, "D") gates = { c, b } event(b) check(b.lost == 0, "dialled by another gate: stays")
+    c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") b = G("B", 2, "", "A") gates = { c, b } event(b) b.PortalState = 4 b.TargetDestination.Address = S("A") event(b) check(b.lost == 0, "a new link to the old partner stays")
+    rec = stuck() c = G("C", 4, "A") gates = { c } event(c) check(rec.A.LastState == 4, "only when dialling")
+    list[35].told = nil hooks[3].f(P(At({})), nil) check(not list[35].told, "no gate given: no error")
+    check(LcpFix(35, 0.0) == 1 and LcpFix(35, 1.0) == 0, "asked with a number")
+    -- Another save loaded: the hook from before is still called, and must not undo what the new one noted.
+    objects[list[35].path] = At({}) check(pass().fixed == 1 and hooks[#hooks].path == list[35].path, "listens again after a reload")
+    local old, new = hooks[3].f, hooks[#hooks].f
+    local function both(g) old(P(At({})), P(g)) new(P(At({})), P(g)) old(P(At({})), P(g)) end
+    rec = stuck() c = G("C", 2, "", "A") gates = { c } both(c) check(rec.A.LastState == 1, "freed after a reload")
+    c.PortalState = 3 c.TargetDestination.Address = S("A") a = G("A", 4, "B") gates = { c, a } both(a) check(a.lost == 1, "and its old link is closed, once")
+    rec = stuck() c = G("C", 2, "", "A") gates = { c } old(P(At({})), P(c)) check(rec.A.LastState == 4, "the old hook does nothing by itself")
+    FindAllOf = before
 end
 
 -- A right asset that is not to be had: that one fails, told once, the value is untouched.

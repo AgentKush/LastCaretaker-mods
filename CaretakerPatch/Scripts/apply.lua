@@ -107,6 +107,60 @@ function after.InteractEnabled(id, enhancer, source)
     if LcpFix(id, own:GetAddress() == source:GetAddress() and 1.0 or 0.0) == 1 then enhancer:UpdateInteractEnabled(false) end
 end
 
+-- A game saved while a link between two built gates was open keeps "linked" in both their records. Loaded far
+-- from them, neither gate is there to run its time out, and both answer "Destination is busy" to every other
+-- gate for good. When a gate dials one of such a pair, the record is put right before the game looks at it.
+-- The two come back into the world with the old link when the dialling gate opens: it is closed then.
+local LINK_SECONDS = 300 -- how long a built gate's link lasts (DA_Portal_Config_Player)
+local INACTIVE, HANDSHAKE = 1, 2
+local freed = {} -- address of a gate with an old link -> the gate that link goes to
+
+local function gate(address)
+    for _, one in ipairs(FindAllOf("VoyagePortalComponent") or {}) do
+        if one:IsValid() and one:GetPortalAddress():ToString() == address then return one end
+    end
+end
+
+-- Is a gate outside the pair opening, or open, to one of the two?
+local function wanted(one, other)
+    for _, g in ipairs(FindAllOf("VoyagePortalComponent") or {}) do
+        if g:IsValid() and g.PortalState > HANDSHAKE then
+            local name, to = g:GetPortalAddress():ToString(), g.TargetDestination.Address:ToString()
+            if name ~= one and name ~= other and (to == one or to == other) then return true end
+        end
+    end
+    return false
+end
+
+local function records(work)
+    for _, all in ipairs(FindAllOf("VoyagePortalSubsystem") or {}) do
+        if all:IsValid() then all.BuiltPortals:ForEach(function(address, record) work(address:get():ToString(), record:get()) end) end
+    end
+end
+
+function after.BuiltPortals(id, _, portal)
+    if not portal or not portal:IsValid() then return end
+    local me, state = portal:GetPortalAddress():ToString(), portal.PortalState
+    if state == HANDSHAKE then
+        freed[me] = nil -- it is here and closed: what it opens now is a new link
+        local to, known = portal.PendingDestination.Address:ToString(), {}
+        records(function(address, r)
+            known[address] = { open = r.bPlaced and r.LastState ~= INACTIVE, link = r.LinkedAddress:ToString(), at = r.SnapshotUtc }
+        end)
+        local a = known[to]
+        local b = a and known[a.link]
+        if not b or a.link == to or a.link == me or b.link ~= to or not a.open or not b.open then return end
+        if os.time() - math.max(a.at, b.at) <= LINK_SECONDS or gate(to) or gate(a.link) then return end
+        if LcpFix(id, 0.0) ~= 1 then return end
+        records(function(address, r) if address == to then r.LastState = INACTIVE end end)
+        freed[to], freed[a.link] = a.link, to
+    elseif state ~= INACTIVE and freed[me] then
+        local old = freed[me]
+        freed[me] = nil
+        if portal.TargetDestination.Address:ToString() == old and wanted(me, old) then portal:LoseConnection() end
+    end
+end
+
 -- Listens to the event once; again when the game has loaded the blueprint anew.
 local function listen(id, fix, event, say)
     if fix.heard == event:GetAddress() then return "fine" end
@@ -118,7 +172,11 @@ local function listen(id, fix, event, say)
             say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
         end
     end
+    -- UE4SS keeps the hook of the blueprint that was loaded before: only the newest one may act, or all is done twice.
+    fix.turn = (fix.turn or 0) + 1
+    local turn = fix.turn
     RegisterHook(fix.path, function(context, first)
+        if fix.turn ~= turn then return end
         try(function() return context:get(), first and first:get() end)
     end)
     fix.heard = event:GetAddress()
