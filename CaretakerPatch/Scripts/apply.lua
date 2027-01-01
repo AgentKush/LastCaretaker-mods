@@ -112,7 +112,7 @@ end
 -- gate for good. When a gate dials one of such a pair, the record is put right before the game looks at it.
 -- The two come back into the world with the old link when the dialling gate opens: it is closed then.
 local LINK_SECONDS = 300 -- how long a built gate's link lasts (DA_Portal_Config_Player)
-local INACTIVE, HANDSHAKE = 1, 2
+local INACTIVE, HANDSHAKE, CLOSING = 1, 2, 5
 local freed = {} -- address of a gate with an old link -> the gate that link goes to
 
 local function gate(address)
@@ -124,7 +124,7 @@ end
 -- Is a gate outside the pair opening, or open, to one of the two?
 local function wanted(one, other)
     for _, g in ipairs(FindAllOf("VoyagePortalComponent") or {}) do
-        if g:IsValid() and g.PortalState > HANDSHAKE then
+        if g:IsValid() and g.PortalState > HANDSHAKE and g.PortalState < CLOSING then
             local name, to = g:GetPortalAddress():ToString(), g.TargetDestination.Address:ToString()
             if name ~= one and name ~= other and (to == one or to == other) then return true end
         end
@@ -161,28 +161,83 @@ function after.BuiltPortals(id, _, portal)
     end
 end
 
+-- After a load the door of a rocket is put at second 1 of its opening, which takes 2.
+function after.bIsDoorOpen(id, rocket)
+    local opening = rocket.Timeline
+    if not rocket.bIsDoorOpen or not opening:IsValid() or opening:IsPlaying() then return end
+    local all = opening:GetTimelineLength()
+    if LcpFix(id, opening:GetPlaybackPosition() > all - 0.01 and 1.0 or 0.0) == 1 then rocket:SetDoorTimeline(all) end
+end
+
+-- A pod puts its cargo into its boxes one tick after they appear, and loses what is over their weight limit.
+-- The limit is lifted for that moment only: afterwards they are ordinary boxes again, and may be over it.
+local PACKED_MS = 500 -- waited twice: after a freeze the first wait is over at once, before the pod has packed
+function after.RewardBoxes(id, pod, _, early)
+    if early then return end -- packed long ago
+    local lifted, any = {}, false
+    for i = 1, #pod.RewardBoxes do
+        local box = pod.RewardBoxes[i]
+        if box:IsValid() and LcpFix(id, box.VoyageInventoryWeightLimited.bAllowBeyondWeightLimit and 1.0 or 0.0) == 1 then
+            box.VoyageInventoryWeightLimited.bAllowBeyondWeightLimit = true
+            lifted[box:GetFullName()], any = true, true
+        end
+    end
+    if not any then return end
+    local function limit()
+        for _, box in ipairs(FindAllOf("BP_RocketReward_InventoryBox_C") or {}) do
+            if box:IsValid() and lifted[box:GetFullName()] then box.VoyageInventoryWeightLimited.bAllowBeyondWeightLimit = false end
+        end
+    end
+    ExecuteInGameThreadWithDelay(PACKED_MS, function() ExecuteInGameThreadWithDelay(PACKED_MS, limit) end)
+end
+
+-- Taken off while on, the goggles put their picture on the camera once more before they note that they are off.
+function after.bIsNighVisionEnabled(id, _, controller)
+    if not controller or not controller:IsValid() then return end
+    local camera = controller.PlayerCameraManager
+    if camera:IsValid() and LcpFix(id, 0.0) == 1 then camera:ClearOverridePPBlends(FName("Nightvision")) end
+end
+
+-- The quest looks at one seed and gives its answer for all. What is returned here replaces the answer.
+-- It may be asked many times a second, so the seeds are looked at once a second at most.
+local looked, growing = nil, false
+function after.Growing(id, _, _, early)
+    if early then return end
+    if not looked or os.clock() - looked >= 1 then
+        looked, growing = os.clock(), false
+        for _, seed in ipairs(FindAllOf("BP_FarmingSeed_C") or {}) do
+            if seed:IsValid() and seed.Growing then
+                local bed = seed:GetAttachParentActor()
+                if bed:IsValid() and bed:GetClass():GetFName():ToString() == "BP_Eden_FarmingSeedBed_Small_C" then growing = true break end
+            end
+        end
+    end
+    if growing and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
+end
+
 -- Listens to the event once; again when the game has loaded the blueprint anew.
 local function listen(id, fix, event, say)
     if fix.heard == event:GetAddress() then return "fine" end
     local work = after[fix.steps[1]] or error("no such behaviour: " .. fix.steps[1], 0)
     local function try(who)
-        local ok, why = pcall(function() work(id, who()) end)
+        local ok, why = pcall(function() return work(id, who()) end)
         if not ok and not fix.told then
             fix.told = true
             say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
         end
+        if ok then return why end
     end
     -- UE4SS keeps the hook of the blueprint that was loaded before: only the newest one may act, or all is done twice.
     fix.turn = (fix.turn or 0) + 1
     local turn = fix.turn
     RegisterHook(fix.path, function(context, first)
         if fix.turn ~= turn then return end
-        try(function() return context:get(), first and first:get() end)
+        return try(function() return context:get(), first and first:get() end)
     end)
     fix.heard = event:GetAddress()
-    -- The game loads the blueprint with the first enhancer: one attached before this heard of it is looked at now.
+    -- The game loads the blueprint with the first of its kind: one that was there before this heard of it is looked at now.
     for _, one in ipairs(FindAllOf(fix.path:match("([^.:]+):")) or {}) do
-        if one:IsValid() then try(function() return one end) end
+        if one:IsValid() then try(function() return one, nil, true end) end
     end
     return "fixed"
 end

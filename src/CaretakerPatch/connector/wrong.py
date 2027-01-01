@@ -28,6 +28,27 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
             out.append("0.0")
             if path.rsplit(":", 1)[1] not in fs or not says or float(says[1]) != lasts: bad += 1; print("DIFFERS", m[1], lasts)
             continue
+        if field in ("bIsDoorOpen", "RewardBoxes", "bIsNighVisionEnabled", "Growing"):
+            text = "\n".join(code)
+            if field == "bIsDoorOpen":  # 1 is meant as "open", and taken as a second of an opening that lasts 2
+                lasts = [e["Properties"].get("TimelineLength") for e in exports(path.split(".")[0].removeprefix("/Game/")) if e["Name"] == "Timeline_Template"]
+                at = [i for i, l in enumerate(code) if re.search(r"\d+ SetDoorTimeline\(SelectFloat", l)]
+                ok = lasts == [2.0] and len(at) == 1 and "SelectFloat(1.0, 0.0, bIsDoorOpen)" in code[at[0] - 1]
+            elif field == "RewardBoxes":  # what AddItem took is never looked at, and it packs one tick later
+                ok = text.count("AddItem = ") == 1 and len(re.findall(r"\bAddItem\b", text)) == 2 and "Subtract_IntInt(Counter, GetMaxDropStack)" in text and "DelayUntilNextTick(Self" in text and not re.search(r"\bDelay\(Self, (?!1\.0,)", text)
+            elif field == "Growing":  # the first seed's answer, then straight to the return
+                at = [i for i, l in enumerate(code) if re.search(r"bSuccess = DynamicCast_AsBP_Farming_Seed\.Growing$", l.rstrip())]
+                leave = [l.split()[0] for l in code if l.rstrip().endswith("Return{Expression: ReturnValue}")]
+                ok = len(at) == 1 and len(leave) == 1 and code[at[0] + 3].split(maxsplit=1)[1].strip() == "Jump{CodeOffset: %s}" % leave[0]
+            else:  # the picture first, the note that they are off after it
+                at = [i for i, l in enumerate(code) if re.search(r"\d+ bIsNighVisionEnabled = False", l)]
+                ok = len(at) == 1 and "UpdateNightVisionState()" in code[at[0] - 1]
+                says = re.search(r'ClearOverridePPBlends\(FName\("(\w+)"\)\)', (HERE.parents[2] / "CaretakerPatch/Scripts/apply.lua").read_text(encoding="utf8"))
+                keys = [e["Properties"].get("In Key") for e in exports(path.split(".")[0].removeprefix("/Game/")) if e["Name"].startswith("Default__")]
+                ok = ok and says and keys == [says[1]]
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
+            continue
         if field == "InteractEnabled":  # taken off: Cancel is never let go, Start is let go twice
             gone = [re.search(r"Fabricator\.(\w+),", l)[1] for l in code if "RemoveMulticastDelegate{" in l and "Fabricator." in l]
             added = [l for l in code if "AddMulticastDelegate{" in l and "CancelFabricationDelegate" in l]

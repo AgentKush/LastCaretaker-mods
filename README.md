@@ -4,7 +4,7 @@ Mods for [The Last Caretaker](https://store.steampowered.com/app/1783560/), run 
 
 | Mod | What it does |
 |---|---|
-| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 35 small fixes for bugs in the game |
+| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 39 small fixes for bugs in the game |
 
 Fan-made; not connected with the makers of the game.
 
@@ -30,6 +30,8 @@ where you were or which item it was, and how to make it happen again if you know
 - An empty small **diesel**, petrol, fresh water or oxygen container leaves its own empty container behind, not
   an empty battery. *(tested in play)*
 - The **Star Child** log is no longer handed out a second time as a separate log with the same text.
+- A rocket's **reward pod** keeps everything it brings. Before, whatever went over the weight limit of its boxes was
+  lost without a word: with 1,000 seeds on board, 250 were gone. *(tested in play)*
 
 **Machines and plants**
 - A **Quantum Duplicator** or Entanglement Lens attached halfway through a craft copies the item being made.
@@ -40,7 +42,15 @@ where you were or which item it was, and how to make it happen again if you know
   it, never forgot it, and attacked once that passed 100. *(threat tested in play)*
 - A **Transfer Gate** you built no longer stays "busy" for good. It happened when you saved with a link open
   between two of your gates and loaded that save far away from both. *(tested in play)*
+- A **rocket door** saved open comes back fully open. Before, it came back less than half open. *(tested in play)*
+- The green **Night Sight** picture goes away with the goggles. Before, it could stay on the screen without them.
+  *(seen and fixed in the game, but with a test command, not by taking them off by hand)*
 - The **Aleppo Pine** also makes oxygen in its fourth growth stage. *(tested in play)*
+
+**Quests**
+- **First Roots** moves on as soon as any seed in a small Eden seed bed grows. Before, it only looked at the first one it
+  found, so a second seed could be growing and the task stayed open. *(the quest's check tested in the game, not the
+  whole quest)*
 
 **Explosions**
 - A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol. *(tested in play)*
@@ -80,7 +90,8 @@ Delete `ue4ss\Mods\CaretakerPatch`.
 
 ### Good to know
 - **It doesn't write to your save files or the game's files.** Everything is changed in memory each time you play. Items you
-  got while playing with it are ordinary items and stay, and a gate it freed stays free once you save.
+  got while playing with it are ordinary items and stay, a gate it freed stays free once you save, and a
+  reward pod's boxes can hold more than their weight limit.
 - **Multiplayer:** tested together with [Caretakers Multiplayer](https://github.com/Bemno/Caretakers-Multiplayer)
   on the host's PC only. Not tested with other players connected.
   Without that mod it was tested in a new world.

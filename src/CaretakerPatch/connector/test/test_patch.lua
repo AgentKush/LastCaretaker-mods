@@ -26,9 +26,9 @@ function FindAllOf(class) asked = class return there end
 local function At(o) address = address + 1 local a = address o.GetAddress = function() return a end o.IsValid = o.IsValid or function() return true end return o end
 
 local list = apply.list()
-check(#list == 35, "35 fixes")
+check(#list == 39, "39 fixes")
 for id, f in ipairs(list) do check(f.title and f.path:find("^/Game/") and #f.steps > 0 and f.kind >= 1 and f.kind <= 8, "fix " .. id .. " is complete") end
-check(LcpInfo(36, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(36, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 36 or 0")
+check(LcpInfo(40, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(40, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 40 or 0")
 local s = apply.parse("Stages[3].ResourceProduction{11}")
 check(#s == 4 and s[1] == "Stages" and s[2] == 4 and s[3] == "ResourceProduction" and s[4].key == 11, "field path")
 check(not pcall(apply.parse, "A..B"), "bad field path")
@@ -36,7 +36,7 @@ check(not pcall(apply.parse, "A..B"), "bad field path")
 local said = {}
 local function pass() said = {} return apply.pass(list, function(t) said[#said + 1] = t end) end
 local n = pass()
-check(n.absent == 35 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
+check(n.absent == 39 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
 
 -- The game as it ships (WRONG comes from the exported data).
 local function place(f, value)
@@ -69,7 +69,7 @@ for id, f in ipairs(list) do
 end
 n = pass()
 for _, t in ipairs(said) do if t:find("could not") then print(t) end end
-check(n.fixed == 35 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
+check(n.fixed == 39 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
 for id, f in ipairs(list) do
     local v = get[id]()
     if f.kind == 4 then check(v:ToString() == texts[f.right] and v:ToString() ~= texts[f.wrong], "right text " .. id) end
@@ -79,14 +79,14 @@ for id, f in ipairs(list) do
 end
 check(get[13]() == 0.05 and get[14]() == 25.0 and get[15]() == 25.0 and get[16]() == 1000000.0 and get[27]() == 1.0, "right numbers")
 n = pass()
-check(n.fine == 35 and #said == 0, "a second pass changes nothing")
+check(n.fine == 39 and #said == 0, "a second pass changes nothing")
 
 -- Somebody else's values stay.
 place(list[5], Obj("/Game/Other.Other")) place(list[16], 0.5) place(list[13], 0.01)
 n = pass()
-check(n.fine == 35 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
+check(n.fine == 39 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
 place(list[7], null)
-check(pass().fine == 35, "already empty stays empty")
+check(pass().fine == 39, "already empty stays empty")
 
 -- A map entry under an asset: another value there stays, other entries stay, no asset: untouched.
 do
@@ -103,7 +103,7 @@ end
 -- A behaviour: listens once, puts right only what is wrong, listens again to a blueprint loaded anew.
 do
     local f = list[31]
-    check(#hooks == 3 and hooks[1].path == f.path, "listens once")
+    check(#hooks == 7 and hooks[1].path == f.path, "listens once")
     local gone = At({ IsValid = function() return false end })
     local made, older = At({}), At({})
     local function run(known, queue, fab)
@@ -121,10 +121,10 @@ do
     local early = At({ CurrentFabricationItem = { Item = gone }, Fabricator = At({ ItemQueue = { { Item = made } } }) })
     local default = At({ CurrentFabricationItem = { Item = gone }, Fabricator = gone })
     there = { gone, default, At({}), early } said = {}
-    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 4 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
+    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 8 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
     check(asked == "BP_Module_Enhancer_Base_C" and early.CurrentFabricationItem.Item == made, "one attached before it listened is told too")
     check(default.CurrentFabricationItem.Item == gone, "one attached to nothing: untouched")
-    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 4 and early.CurrentFabricationItem.Item == gone, "looked at once only")
+    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 8 and early.CurrentFabricationItem.Item == gone, "looked at once only")
     there, f.told = nil, nil
     check(LcpFix(31, 0.0) == 1 and LcpFix(31, 1.0) == 0 and LcpFixRef(31, "x") == -1, "asked with a number")
 end
@@ -199,6 +199,8 @@ do
         d.PortalState = 3 d.TargetDestination.Address = S(t[2]) a, b = G("A", 4, "B"), G("B", 4, "A") gates = { c, d, a, b } event(a) event(b)
         check(a.lost == 1 and b.lost == 1 and d.lost == 0, what .. ": the old link is closed")
     end
+    c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") a = G("A", 4, "B") gates = { c, a } event(a) check(a.lost == 1, "the dialling gate is open by now: the old link is closed")
+    c = dial(stuck()) c.PortalState = 5 c.TargetDestination.Address = S("A") a = G("A", 4, "B") gates = { c, a } event(a) check(a.lost == 0, "the dialling gate is closing by now: the link stays")
     -- The partner came back closed and is used for something else.
     c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") b = G("B", 2, "", "D") gates = { c, b } event(b) b.PortalState = 4 b.TargetDestination.Address = S("D") event(b) check(b.lost == 0, "a new link of the partner stays")
     c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") b = G("B", 4, "D") gates = { c, b } event(b) check(b.lost == 0, "dialled by another gate: stays")
@@ -214,6 +216,61 @@ do
     c.PortalState = 3 c.TargetDestination.Address = S("A") a = G("A", 4, "B") gates = { c, a } both(a) check(a.lost == 1, "and its old link is closed, once")
     rec = stuck() c = G("C", 2, "", "A") gates = { c } old(P(At({})), P(c)) check(rec.A.LastState == 4, "the old hook does nothing by itself")
     FindAllOf = before
+end
+
+-- A rocket loaded with its door open, a pod that packs, and goggles taken off.
+do
+    local function P(v) return { get = function() return v end } end
+    local before, later = FindAllOf, {}
+    function ExecuteInGameThreadWithDelay(ms, f) later[#later + 1] = { ms = ms, f = f } end
+    check(hooks[4].path == list[36].path and hooks[5].path == list[37].path and hooks[6].path == list[38].path, "listens to the three")
+    local function rocket(open, at, playing)
+        local set = {}
+        hooks[4].f(P({ bIsDoorOpen = open, SetDoorTimeline = function(_, t) set[#set + 1] = t end, Timeline = { IsValid = function() return true end, IsPlaying = function() return playing end, GetTimelineLength = function() return 2.0 end, GetPlaybackPosition = function() return at end } }))
+        return #set, set[1]
+    end
+    local n, t = rocket(true, 1.0) check(n == 1 and t == 2.0, "the door goes all the way")
+    check(rocket(true, 2.0) == 0 and rocket(false, 0.0) == 0 and rocket(true, 1.0, true) == 0, "open, closed or moving: left alone")
+    local function box(name, free) return { IsValid = function() return true end, GetFullName = function() return name end, VoyageInventoryWeightLimited = { bAllowBeyondWeightLimit = free } } end
+    local function free(b) return b.VoyageInventoryWeightLimited.bAllowBeyondWeightLimit end
+    local a, b, other, mine = box("a", false), box("b", false), box("other", true), box("mine", true)
+    FindAllOf = function(class) return class == "BP_RocketReward_InventoryBox_C" and { a, b, other, mine } or nil end
+    hooks[5].f(P({ RewardBoxes = { a, b, mine } }))
+    check(free(a) and free(b) and #later == 1 and later[1].ms == 500, "no limit while it packs")
+    later[1].f() check(free(a) and free(b) and #later == 2 and later[2].ms == 500, "still none after the first wait")
+    later[2].f() check(not free(a) and not free(b), "the limit is back") check(free(other) and free(mine), "a box without a limit keeps it so")
+    hooks[5].f(P({ RewardBoxes = { mine } })) hooks[5].f(P({ RewardBoxes = {} })) check(#later == 2, "nothing lifted: nothing to put back")
+    FindAllOf = function() return { { IsValid = function() return true end, RewardBoxes = { a } } } end
+    objects[list[37].path] = At({}) check(pass().fixed == 1 and not free(a) and #later == 2, "a pod that was there before is left alone")
+    FindAllOf = before
+    local gone, cleared = { IsValid = function() return false end }, {}
+    local camera = { IsValid = function() return true end, ClearOverridePPBlends = function(_, key) cleared[#cleared + 1] = key end }
+    local function off(c) hooks[6].f(P({}), c and P(c)) end
+    off({ IsValid = function() return true end, PlayerCameraManager = camera }) check(#cleared == 1 and cleared[1] == "Nightvision", "the picture is cleared")
+    off({ IsValid = function() return true end, PlayerCameraManager = gone }) off(gone) off(nil) check(#cleared == 1 and not list[38].told, "nobody there: no error")
+    for id = 36, 39 do check(LcpFix(id, 0.0) == 1 and LcpFix(id, 1.0) == 0 and not list[id].told, "asked with a number " .. id) end
+end
+
+-- A quest that asks one seed for all of them.
+do
+    local before, clock, now, looks = FindAllOf, os.clock, 1000, 0
+    os.clock = function() return now end
+    check(hooks[7].path == list[39].path, "listens to the quest")
+    local gone = { IsValid = function() return false end }
+    local function bed(class) return { IsValid = function() return true end, GetClass = function() return { GetFName = function() return { ToString = function() return class end } end } end } end
+    local small, pot = bed("BP_Eden_FarmingSeedBed_Small_C"), bed("BP_Pot_C")
+    local function seed(on, where) return { IsValid = function() return true end, Growing = on, GetAttachParentActor = function() return where end } end
+    local seeds
+    FindAllOf = function(class) looks = looks + 1 return class == "BP_FarmingSeed_C" and seeds or nil end
+    local function ask(list) if list then seeds, now = list, now + 1 end return hooks[7].f({ get = function() return {} end }, { get = function() return nil end }) end
+    local r = ask({ seed(false, small), seed(true, small) }) check(r and r.bSuccess == true and next(r, next(r)) == nil, "the second one grows: yes")
+    for what, t in pairs({ ["none grows"] = { seed(false, small) }, ["elsewhere"] = { seed(true, pot) }, ["planted nowhere"] = { seed(true, gone) }, ["gone"] = { gone }, ["none there"] = {} }) do
+        check(ask(t) == nil, what .. ": the quest's own answer stays")
+    end
+    ask({ seed(true, small) }) looks, seeds = 0, {} now = now + 0.9 check(ask().bSuccess and looks == 0, "looks once a second at most")
+    now = now + 0.2 check(ask() == nil and looks == 1, "and then again")
+    seeds, now = { { IsValid = function() error("broken") end } }, now + 1 check(ask() == nil and list[39].told, "an error there leaves the answer alone") list[39].told = nil
+    FindAllOf, os.clock = before, clock
 end
 
 -- A right asset that is not to be had: that one fails, told once, the value is untouched.
