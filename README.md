@@ -37,26 +37,30 @@ where you were or which item it was, and how to make it happen again if you know
 - Rocket cargo meant for a committee goes to the right committee in every language. Before, outside English the reward was
   held for a committee that doesn't exist. *(tested in German, Japanese and English, up to the reward being held)*
 
-**Machines and plants**
+**Machines and rockets**
 - A **Quantum Duplicator** or Entanglement Lens attached halfway through a craft copies the item being made.
   Before, it could use up a charge and copy nothing. *(tested in play)*
 - An enhancer you moved to another fabricator stays locked during a craft when you cancel one on the old
   fabricator. Before, that unlocked it. *(tested in play)*
-- **F.E.L.I.S.** no longer turns on you after a few stray hits. Before, it added up all the damage you did to
-  it, never forgot it, and attacked once that passed 100. *(threat tested in play)*
 - A **Transfer Gate** you built no longer stays "busy" for good. It happened when you saved with a link open
   between two of your gates and loaded that save far away from both. *(tested in play)*
 - A **rocket door** saved open comes back fully open. Before, it came back less than half open. *(tested in play)*
-- The green **Night Sight** picture goes away with the goggles. Before, it could stay on the screen without them.
-  *(seen and fixed in the game, but with a test command, not by taking them off by hand)*
-- The **Aleppo Pine** also makes oxygen in its fourth growth stage. *(tested in play)*
-- The **photo drone** follows your Invert Y, Invert X and sensitivity settings. Before, it ignored them. *(tested in
-  the game with mouse settings; not with a controller)*
 - The **rocket console** shows for each fuel line by itself whether it's connected, and notices within a few seconds
   when you plug one in or pull it out. Before, it showed the first line's state for all three and didn't update.
   *(tested in play)*
+
+**Gear**
+- The green **Night Sight** picture goes away with the goggles. Before, it could stay on the screen without them.
+  *(seen and fixed in the game, but with a test command, not by taking them off by hand)*
+- The **photo drone** follows your Invert Y, Invert X and sensitivity settings. Before, it ignored them. *(tested in
+  the game with mouse settings; not with a controller)*
 - The **boom box** plays at the volume you set, also after loading. Before, it went back to full volume. *(tested in
   play)*
+
+**The world around you**
+- **F.E.L.I.S.** no longer turns on you after a few stray hits. Before, it added up all the damage you did to
+  it, never forgot it, and attacked once that passed 100. *(threat tested in play)*
+- The **Aleppo Pine** also makes oxygen in its fourth growth stage. *(tested in play)*
 - **Heavy rain and storms** have their own sounds again. *(tested in the game with the weather set by hand)*
 
 **Quests**
