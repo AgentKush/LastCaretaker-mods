@@ -145,11 +145,12 @@ function after.BuiltPortals(id, _, portal)
         freed[me] = nil -- it is here and closed: what it opens now is a new link
         local to, known = portal.PendingDestination.Address:ToString(), {}
         records(function(address, r)
-            known[address] = { open = r.bPlaced and r.LastState ~= INACTIVE, link = r.LinkedAddress:ToString(), at = r.SnapshotUtc }
+            known[address] = { placed = r.bPlaced, open = r.bPlaced and r.LastState ~= INACTIVE, link = r.LinkedAddress:ToString(), at = r.SnapshotUtc }
         end)
+        -- The partner may be closed already: freed by an earlier dial that came to nothing.
         local a = known[to]
         local b = a and known[a.link]
-        if not b or a.link == to or a.link == me or b.link ~= to or not a.open or not b.open then return end
+        if not b or a.link == to or a.link == me or b.link ~= to or not a.open or not b.placed then return end
         if os.time() - math.max(a.at, b.at) <= LINK_SECONDS or gate(to) or gate(a.link) then return end
         if LcpFix(id, 0.0) ~= 1 then return end
         records(function(address, r) if address == to then r.LastState = INACTIVE end end)
@@ -215,9 +216,216 @@ function after.Growing(id, _, _, early)
     if growing and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
 end
 
+-- A few items name the committee they are for in a text, and the game looks the committee up by that text. Translated,
+-- it names no committee: the reward is held for it for good. The game pays out what is held right after this event.
+local COMMITTEES = { HAB_CARE = true, DEEP_SYS = true, FIELD_CONT = true, MEAN_AND_FRONT = true, COG_RES = true,
+    CUL_AND_MEM = true, DECK_OPS = true, GOV_AND_LOG = true, POW_AND_SEC = true, TRANS_AND_DIST = true }
+local MEANT_FOR = { DA_Item_TreeFruit_Pear = "HAB_CARE", DA_Item_SaussureaLanicep = "MEAN_AND_FRONT",
+    DA_ReferenceCore_Nugget = "MEAN_AND_FRONT", DA_ItemLoot_CalibrationRoom_Reward_01 = "FIELD_CONT",
+    DA_Item_CaretakerLastState = "DEEP_SYS", DA_Item_KeeperLastState = "DEEP_SYS", DA_Item_WardenLastState = "DEEP_SYS" }
+function after.TotalItemsCollected(id, collector, _, early)
+    if early then return end -- what is held is looked at when a rocket comes in
+    local lost = {}
+    for _, player in ipairs(FindAllOf("VoyagePlayerState") or {}) do
+        if player:IsValid() then
+            player.PlayerGameProgress.CommitteeHeldRewards:ForEach(function(name, rewards)
+                if COMMITTEES[name:get():ToString()] then return end
+                local items = rewards:get().Items
+                items:ForEach(function(item, count)
+                    local to = MEANT_FOR[item:get():GetFName():ToString()]
+                    if to then lost[#lost + 1] = { items = items, item = item:get(), count = count:get(), to = to } end
+                end)
+            end)
+        end
+    end
+    if #lost == 0 or LcpFix(id, 0.0) ~= 1 then return end
+    -- All are taken out before the first is put back: a new entry can move the others.
+    for _, one in ipairs(lost) do one.items:Remove(one.item) end
+    local committees = StaticFindObject("/Script/Voyage.Default__VoyageCommitteeLibrary")
+    for _, one in ipairs(lost) do committees:HoldCommitteeReward(collector, FName(one.to), nil, one.item, one.count) end
+end
+
+-- Quest checks are asked many times a second: each one looks again once a second at most.
+local asked = {}
+local function lately(logic, look)
+    local key, now = logic:GetAddress(), os.clock()
+    local last = asked[key]
+    if not last or now - last.at >= 1 then last = { at = now, yes = look() } asked[key] = last end
+    return last.yes
+end
+
+local function player_state()
+    for _, controller in ipairs(FindAllOf("VoyagePlayerController") or {}) do
+        if controller:IsValid() and controller:IsLocalPlayerController() and controller.PlayerState:IsValid() then return controller.PlayerState, controller end
+    end
+end
+
+-- The quest goes through the samples it takes for sent ones, and each overwrites the answer of the one before.
+-- That list has every sample ever scanned in it, so the time of sending is asked for each.
+function after.HasSampleBeenSent(id, logic, _, early)
+    if early or logic.HasSampleBeenSent then return end
+    local sent = lately(logic, function()
+        local player, controller = player_state()
+        if not player then return false end
+        local kinds, any, samples = {}, false, {}
+        logic.SampleType:ForEach(function(_, kind) kinds[kind:get()] = true any = true end)
+        local only = not any and logic.SampleDataAsset:IsValid() and logic.SampleDataAsset:GetAddress()
+        StaticFindObject("/Script/Voyage.Default__VoyageBlueprintUIFunctionLibrary"):GetSentSamplesAssets(controller, samples)
+        for _, sample in pairs(samples) do
+            sample = plain(sample)
+            if sample:IsValid() and (kinds[sample.SampleType] or sample:GetAddress() == only) then
+                local times = {}
+                player:GetSampleCollectData(sample, times)
+                if (times.SentTimeUtc or 0) ~= 0 then return true end
+            end
+        end
+        return false
+    end)
+    if sent and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
+end
+
+-- The quest only hears of rockets that come in after it began. What is still held for a committee did come in.
+function after.HasCollectedAllItems(id, logic, _, early)
+    if early or logic.HasCollectedAllItems then return end
+    local came = lately(logic, function()
+        local player, held, heard, any = player_state(), {}, {}, false
+        if not player then return false end
+        player.PlayerGameProgress.CommitteeHeldRewards:ForEach(function(_, rewards)
+            rewards:get().Items:ForEach(function(item, count)
+                local key = item:get():GetAddress()
+                held[key] = (held[key] or 0) + count:get()
+            end)
+        end)
+        -- What the quest heard itself is saved, its answer is not.
+        logic.TotalItemsCollected:ForEach(function(item, count) heard[item:get():GetAddress()] = count:get() end)
+        local all = true
+        logic.RequiredItems:ForEach(function(item, count)
+            any = true
+            local key = item:get():GetAddress()
+            if math.max(held[key] or 0, heard[key] or 0) < count:get() then all = false end
+        end)
+        return any and all
+    end)
+    if came and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
+end
+
+-- The launch destroys all that lies in the rocket, and counts afterwards. Only what lies still is there for one more
+-- moment and gets counted. This runs right before that: what still moves is put to rest.
+function after.IsLaunching(id, rocket, _, early)
+    if early or LcpFix(id, 0.0) ~= 1 then return end
+    local part, none, inside = StaticFindObject("/Script/Engine.PrimitiveComponent"), FName("None"), {}
+    rocket:GetActorsInsideRocket(inside)
+    for _, actor in pairs(inside) do
+        actor = plain(actor)
+        if actor:IsValid() then
+            for _, one in pairs(actor:K2_GetComponentsByClass(part)) do
+                one = plain(one)
+                if one:IsValid() and one:IsSimulatingPhysics(none) and one:IsAnyRigidBodyAwake() then one:PutRigidBodyToSleep(none) end
+            end
+        end
+    end
+end
+
+-- The game asks whether 0 is more than 3 and 7, where it means the rain. Its own function adds the tag of light rain
+-- and takes the other two off, so it is asked again with the right name in that place.
+local raining = false
+function after.CurrentWeatherTags(id, scanner, _, early)
+    if early or raining or not scanner.UDW:IsValid() then return end
+    local weather = scanner.UDW["Local Weather State"]
+    local rain = weather.Rain
+    if weather.Snow > 0 or rain <= 3 or LcpFix(id, 0.0) ~= 1 then return end
+    local light, medium, hard = scanner.WeatherTagRainLight, scanner.WeatherTagRainMedium, scanner.WeatherTagRainHard
+    local names = { light.TagName:ToString(), medium.TagName:ToString(), hard.TagName:ToString() }
+    local has = {}
+    scanner.CurrentWeatherTags.GameplayTags:ForEach(function(_, tag) has[tag:get().TagName:ToString()] = true end)
+    raining = true
+    local ok, why = pcall(function()
+        medium.TagName, hard.TagName = FName("None"), FName("None")
+        for i, least in ipairs({ 3, 7 }) do
+            if rain > least and not has[names[i + 1]] then
+                light.TagName = FName(names[i + 1])
+                scanner:GetTagsFromWeather()
+            end
+        end
+    end)
+    light.TagName, medium.TagName, hard.TagName = FName(names[1]), FName(names[2]), FName(names[3])
+    raining = false
+    if not ok then error(why, 0) end
+end
+
+-- The boom box saves its volume, and hands it to its player only when the slider is moved. Every song starts half a
+-- second after this, so the first sound is right already.
+function after.ModTracker(id, box)
+    local player = box.ModTracker
+    if box.Volume >= 1 or not player:IsValid() or LcpFix(id, 0.0) ~= 1 then return end
+    player:SetMasterVolume(box.Volume)
+end
+
+-- The rocket console asks the first fuel line for all three, and the rocket never tells it of a change. The list is put
+-- right after the console wrote it, and the console is sent to look again when a line was plugged in or pulled out.
+local every, seen = {}, {} -- what is looked at again on every pass; the lines of a console as they were last time
+local function fuel_lines(console)
+    local rocket, on = console.RocketRef, {}
+    if not rocket:IsValid() then return end
+    for i = 0, 2 do on[i + 1] = rocket["VoyageModuleSocketView" .. i]:IsSocketConnectedOrHasCable() and "Connected" or "Disconnected" end
+    return on
+end
+function after.FuelLineArray(id, console, _, early)
+    if early then return end
+    local on, lines = fuel_lines(console), console.FuelLineArray
+    if not on or #lines ~= 3 or (on[1] == on[2] and on[2] == on[3]) or LcpFix(id, 0.0) ~= 1 then return end
+    for i = 2, 3 do
+        if on[i] ~= on[1] then lines[i].Value = entry("/Game/LocalizationStringTables/ST_Modules.ST_Modules#" .. on[i]) end
+    end
+    console:UpdateConnectionsTexts(lines)
+end
+function every.FuelLineArray()
+    for _, console in ipairs(FindAllOf("BP_Rocket_Screen_World_C") or {}) do
+        local on = console:IsValid() and fuel_lines(console)
+        if on then
+            local key, now = console:GetAddress(), table.concat(on, " ")
+            if seen[key] ~= now then seen[key] = now console:UpdateConnections() end
+        end
+    end
+end
+
+-- The drone turns by what the mouse or stick says, past the options. The game has added that already: only the rest is.
+local function look(id, drone, value, early, axis, turn)
+    if early or not value or not drone.IsActive or drone.IsSnapped then return end
+    local pilot = drone:GetController()
+    if not pilot:IsValid() then return end
+    local right = StaticFindObject("/Script/Voyage.Default__VoyageMiscBlueprintFunctionLibrary"):CalculateCameraMovementValue(pilot, { X = axis == "X" and value or 0.0, Y = axis == "Y" and value or 0.0 })[axis]
+    if right ~= value and LcpFix(id, 0.0) == 1 then drone[turn](drone, right - value) end
+end
+function after.OnLookUpChanged(id, drone, value, early) look(id, drone, value, early, "Y", "AddControllerPitchInput") end
+function after.OnLookRightChanged(id, drone, value, early) look(id, drone, value, early, "X", "AddControllerYawInput") end
+
+-- The quest counts what a fabricator finishes while it asks, not what stands already. An Eden frame cannot be taken
+-- down to build it again. (What is shown while placing is no building: it is made of bare meshes.) Far from the
+-- player the game puts a stand-in of another class in a building's place: that counts too.
+local BUILT_AS = { DA_Building_Eden_Frame_Small = { "BP_Eden_Frame_Small_C", "BP_Eden_Frame_Small_Unloaded_C" },
+    DA_Building_Eden_Tile_Floor_8x8_Beam_Pillar_Farm = { "BP_Eden_Tile_8x8_Farm_D_C", "BP_Eden_Tile_Unloaded_8x8_Farm_D_C" } }
+function after.FinishCount(id, logic, _, early)
+    if early or logic.NeedsFinishCount ~= 1 or logic.FinishCount >= 1 or not logic.Item:IsValid() then return end
+    local classes = BUILT_AS[logic.Item:GetFName():ToString()]
+    local stands = classes and lately(logic, function()
+        for _, class in ipairs(classes) do
+            for _, building in ipairs(FindAllOf(class) or {}) do
+                if building:IsValid() and not building:GetFullName():find("Default__", 1, true) then return true end
+            end
+        end
+        return false
+    end)
+    if stands and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
+end
+
 -- Listens to the event once; again when the game has loaded the blueprint anew.
 local function listen(id, fix, event, say)
-    if fix.heard == event:GetAddress() then return "fine" end
+    if fix.heard == event:GetAddress() then
+        local again = every[fix.steps[1]]
+        if again then again() end
+        return "fine"
+    end
     local work = after[fix.steps[1]] or error("no such behaviour: " .. fix.steps[1], 0)
     local function try(who)
         local ok, why = pcall(function() return work(id, who()) end)

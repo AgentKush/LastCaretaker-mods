@@ -49,6 +49,63 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
             out.append("0.0")
             if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
             continue
+        if field == "TotalItemsCollected":  # the translated text is the committee's name, and what is held is paid out right after
+            lua = (HERE.parents[2] / "CaretakerPatch/Scripts/apply.lua").read_text(encoding="utf8")
+            real = set(re.findall(r'"CommitteeKey": "(\w+)"', json.dumps(exports("Data/Humans/DA_HumanGrow_Metadata"))))
+            known = set(re.findall(r"(\w+) = true", lua.split("local COMMITTEES = {")[1].split("}")[0]))
+            meant = dict(re.findall(r'(\w+) = "(\w+)"', lua.split("local MEANT_FOR = {")[1].split("}")[0]))
+            where = {"DA_Item_TreeFruit_Pear": "Farming", "DA_Item_SaussureaLanicep": "Farming", "DA_ReferenceCore_Nugget": "Trash/Nugget", "DA_ItemLoot_CalibrationRoom_Reward_01": "Loot/New/Metal"}
+            says = {k: [e["Properties"]["Text"]["SourceString"] for e in exports("Data/Assets/%s/%s" % (where.get(k, "Items"), k)) if e["Type"] == "VoyagePropertyText"] for k in meant}
+            text = "\n".join(code); pays = text.find("ReleaseHeldCommitteeRewards(Self"); own = text.find("CollectItems(RewardSpawner)")
+            ok = real == known and len(meant) == 7 and all(says[k] == [v] and v in real for k, v in meant.items())
+            ok = ok and text.count("Conv_StringToName(Conv_TextToString)") == 2 and 0 < own < pays and text[own:pays].count("\n") == 1
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1], real ^ known, says)
+            continue
+        if field in ("HasSampleBeenSent", "HasCollectedAllItems"):
+            text = "\n".join(re.sub(r"^ *\d+ ", "", l).rstrip() for l in code)
+            if field == "HasSampleBeenSent":  # written for every sample in turn, without a way out of the loop
+                ok = "Array_Contains(SampleType, Array_Get_Item.SampleType)\nHasSampleBeenSent = Array_Contains\nPopExecutionFlow{}" in text and len(re.findall(r"^HasSampleBeenSent = ", text, re.M)) == 2
+            else:  # set only after a rocket was heard, and what is held is not looked at
+                ok = text.count("HasCollectedAllItems = AllItemsFound") == 1 and len(re.findall(r"^HasCollectedAllItems = ", text, re.M)) == 1 and "Held" not in text
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
+            continue
+        if field in ("IsLaunching", "CurrentWeatherTags"):
+            text = "\n".join(re.sub(r"^ *\d+ ", "", l).rstrip() for l in code)
+            if field == "IsLaunching":  # marked, then at once to the launch: all destroyed first, and counted after that
+                ok = "IsLaunching = True\nMarkHumansLaunched()\nJump{" in text and text.count("MarkHumansLaunched()") == 1
+                ok = ok and 0 < text.find("ProcessRocketContent()\n") < text.find("VoyageRocketState.MarkLaunched(") and ".DestroyActor(Array_Get_Item, 0.0)" in text
+            else:  # two of the three limits are compared with a constant
+                ok = text.count("Greater_DoubleDouble(0.0, 3.0)") == 1 and text.count("Greater_DoubleDouble(0.0, 7.0)") == 1 and "Greater_DoubleDouble(Get_UDS_Values_Controlled_by_UDW_Rain, 0.0)" in text
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
+            continue
+        if field == "ModTracker":  # the volume is handed over in one place only, when the slider was moved
+            text = "\n".join(code); at = [i for i, l in enumerate(code) if "ModTracker.SetMasterVolume(" in l]
+            ok = len(at) == 1 and text.count("InPropertyName, 'Volume')") == 1 and "Target: Volume}" in code[at[0] - 1] and len(re.findall(r"\bVolume\}", text)) == 1
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
+            continue
+        if field in ("FuelLineArray", "OnLookUpChanged", "OnLookRightChanged", "FinishCount"):
+            text = "\n".join(re.sub(r"^ *\d+ ", "", l).rstrip() for l in code)
+            if field == "FuelLineArray":  # the first line is asked for all, the type of each for itself; nobody sends the rocket's event
+                ok = len(re.findall(r"RocketRef\.IsFuelHatchCableAttached\(", text)) == 1 and "RocketRef.IsFuelHatchCableAttached(0, " in text
+                ok = ok and len(re.findall(r"RocketRef\.GetFuelHatchResourceType\(Temp_int_Variable\w*, ", text)) == 1 and "UpdateConnectionsTexts(FuelLineArray)" in text
+                ok = ok and "OnConnectionsChanged" in text
+            elif field == "FinishCount":  # only ever set by a fabricator's finish, and no building is looked for
+                ok = "GreaterEqual_IntInt(FinishCount, NeedsFinishCount)" in text and "GetAllActorsOfClass(Self, BP_Module_Fabricator_C," in text and "Eden" not in text
+                lua = (HERE.parents[2] / "CaretakerPatch/Scripts/apply.lua").read_text(encoding="utf8").split("local BUILT_AS = {")[1].split("\nfunction ")[0]
+                items = re.findall(r"(DA_\w+) = \{([^}]*)\}", lua); ok = ok and len(items) == 2
+                for name, classes in items:  # what the item builds, and the stand-in the game puts there far from the player
+                    built, away = re.findall(r'"(\w+)_C"', classes); own = "Voyage/Content/Blueprints/Buildings/Eden/" + built + ".json"
+                    ok = ok and "/" + built + "." in (R / ("Data/Assets/Buildings/Eden/" + name + ".json")).read_text(encoding="utf8")
+                    ok = ok and any('%s_C' % away in (R.parents[2] / top / own).read_text(encoding="utf8") for top in ("Exports", "Scripts"))
+            else:  # the raw value goes to the controller
+                ok = len(re.findall(r"AddController%sInput\(Event_Value_\d\)" % ("Pitch" if "Up" in field else "Yaw"), text)) == 1 and "CalculateCameraMovementValue" not in text and "bInvert" not in text
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
+            continue
         if field == "InteractEnabled":  # taken off: Cancel is never let go, Start is let go twice
             gone = [re.search(r"Fabricator\.(\w+),", l)[1] for l in code if "RemoveMulticastDelegate{" in l and "Fabricator." in l]
             added = [l for l in code if "AddMulticastDelegate{" in l and "CancelFabricationDelegate" in l]

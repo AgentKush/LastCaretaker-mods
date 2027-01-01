@@ -107,6 +107,20 @@ pub fn fix_for(id: u32) -> Option<Fix> {
         37 => .Some(num_fix(8, "A reward pod keeps what does not fit the weight limit of its boxes", "/Game/Blueprints/Vehicles/RocketReward/BP_Rocket_Reward_Base.BP_Rocket_Reward_Base_C:SpawnBoxes", "RewardBoxes", 0.0f64, 1.0f64))
         38 => .Some(num_fix(8, "The Night Sight picture goes away with the goggles", "/Game/Blueprints/Equipment/BP_Equipment_NightVision.BP_Equipment_NightVision_C:OnEquipmentUnequipped_Event", "bIsNighVisionEnabled", 0.0f64, 1.0f64))
         39 => .Some(num_fix(8, "The First Roots quest counts any growing seed, not only the first one it finds", "/Game/Data/Assets/Quests/Logic/BP_QuestLogic_EdenSeedGrowing.BP_QuestLogic_EdenSeedGrowing_C:OnRun", "Growing", 0.0f64, 1.0f64))
+        40 => .Some(num_fix(8, "Rocket cargo for a committee pays out in every language, not only in English", "/Game/Blueprints/Vehicles/RocketReward/BP_RocketCollector.BP_RocketCollector_C:CollectItems", "TotalItemsCollected", 0.0f64, 1.0f64))
+        41 => .Some(num_fix(8, "Cognitive Resilience and Culture and Memory count samples sent before the quest began", "/Game/Data/Assets/Quests/Logic/BP_QuestLogic_SampleSent.BP_QuestLogic_SampleSent_C:OnRun", "HasSampleBeenSent", 0.0f64, 1.0f64))
+        42 => .Some(num_fix(8, "A rocket delivery made before its quest began counts, while its reward is still held", "/Game/Data/Assets/Quests/Logic/BP_QuestLogic_RocketItemsCollected.BP_QuestLogic_RocketItemsCollected_C:OnRun", "HasCollectedAllItems", 0.0f64, 1.0f64))
+        43 => .Some(num_fix(8, "Loose cargo that still moves at the launch is no longer destroyed uncounted", "/Game/Blueprints/Rocket/BP_Rocket_Functional.BP_Rocket_Functional_C:MarkHumansLaunched", "IsLaunching", 0.0f64, 1.0f64))
+        44 => .Some(num_fix(8, "Heavy rain and storms have their own sounds again: far thunder and hard rain", "/Game/Blueprints/BP_AudioVolumeScanner.BP_AudioVolumeScanner_C:GetTagsFromWeather", "CurrentWeatherTags", 0.0f64, 1.0f64))
+        45 => .Some(words_fix(6, "The binoculars spot anomalies, not animalities", "/Game/Data/Assets/Equipment/Hands/DA_Equipment_Binoculars.DA_Equipment_Binoculars", "Description", "animalities  from", "anomalies from"))
+        46 => .Some(words_fix(6, "The binoculars skill says anomalies too", "/Game/Data/Assets/Skill/Utility/Misc/DA_Skill_Binoculars.DA_Skill_Binoculars", "Description", "animalities  from", "anomalies from"))
+        47 => .Some(words_fix(6, "The Seed of the Future quest spells humanity's right", "/Game/Data/Assets/Quests/Flow/Main_NEW/DA_Quest_Main_NEW_Seed_of_the_Future.DA_Quest_Main_NEW_Seed_of_the_Future", "QuestLongDescription[0]", "humanitie's survival", "humanity's survival"))
+        48 => .Some(words_fix(6, "The save export message spells successfully right", "/Game/Data/UI/Dialogs/DA_Dialog_SaveGame_Export_Success.DA_Dialog_SaveGame_Export_Success", "Text", "succesfully", "successfully"))
+        49 => .Some(num_fix(8, "The boom box plays at the volume you set, also after loading or placing it again", "/Game/Blueprints/BP_Boom_Box.BP_Boom_Box_C:PlaySong", "ModTracker", 0.0f64, 1.0f64))
+        50 => .Some(num_fix(8, "The rocket console shows for each fuel line by itself whether it is connected, and keeps it up to date", "/Game/UI/Screen/Rocket/BP_Rocket_Screen_World.BP_Rocket_Screen_World_C:UpdateConnections", "FuelLineArray", 0.0f64, 1.0f64))
+        51 => .Some(num_fix(8, "The photo drone looks up and down by your options: Invert Y and sensitivity", "/Game/Blueprints/Vehicles/BP_CameraDrone.BP_CameraDrone_C:OnLookUpChanged", "OnLookUpChanged", 0.0f64, 1.0f64))
+        52 => .Some(num_fix(8, "The photo drone looks left and right by your options: Invert X and sensitivity", "/Game/Blueprints/Vehicles/BP_CameraDrone.BP_CameraDrone_C:OnLookRightChanged", "OnLookRightChanged", 0.0f64, 1.0f64))
+        53 => .Some(num_fix(8, "First Roots counts an Eden frame and a growing bed that stood before it asked for them", "/Game/Data/Assets/Quests/Logic/BP_QuestLogic_IsFabricating.BP_QuestLogic_IsFabricating_C:OnRun", "FinishCount", 0.0f64, 1.0f64))
         _ => .None
     }
 }
@@ -152,7 +166,7 @@ fn put(s: str, mut out: [u8]) -> i32 {
 pub fn abi_version() -> u32 { 4 }
 
 @export("lcp_count")
-pub fn count() -> u32 { 39 }
+pub fn count() -> u32 { 53 }
 
 /// 0 for a fix there is none of.
 @export("lcp_kind")

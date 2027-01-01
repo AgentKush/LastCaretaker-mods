@@ -6,16 +6,16 @@ Text for the Nexus Mods upload form. The description is in Nexus BBCode.
 Caretaker Patch - Unofficial Bug Fixes
 
 ## Version
-0.8.0
+0.9.0
 
 ## Category
 Miscellaneous (the category the other mods for this game use)
 
 ## Summary (max 255 characters)
-Unofficial patch with 39 small fixes: reward pods keep all their loot, rutile veins drop their last nugget, Transfer Gates no longer stay busy, empty containers no longer turn into batteries, wrong explosions, swapped texts. No settings. Needs UE4SS.
+Unofficial patch with 53 small fixes: reward pods and rocket cargo no longer lose items, the photo drone follows Invert Y, Transfer Gates no longer stay busy, quests count what you did before, wrong explosions, swapped texts. No settings. Needs UE4SS.
 
 ## File
-`Release\CaretakerPatch-0.8.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
+`Release\CaretakerPatch-0.9.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
 
 ## Image
 `Release\CaretakerPatch-image-16x9.jpg`, header `Release\CaretakerPatch-header.png`
@@ -54,6 +54,8 @@ Send me as many as you come across and I'll try to fix them in this mod. Post th
 [*]An empty small [b]diesel[/b], petrol, fresh water or oxygen container leaves its own empty container behind, not an empty battery. [i](tested in play)[/i]
 [*]The [b]Star Child[/b] log is no longer handed out a second time as a separate log with the same text.
 [*]A rocket's [b]reward pod[/b] keeps everything it brings. Before, whatever went over the weight limit of its boxes was lost without a word: with 1,000 seeds on board, 250 were gone. [i](tested in play)[/i]
+[*][b]Rocket cargo[/b] that still moves at the launch counts. Before, loose cargo that hadn't come to rest was destroyed without being counted. [i](tested in the game with the launch steps run by hand)[/i]
+[*]Rocket cargo meant for a committee goes to the right committee in every language. Before, outside English the reward was held for a committee that doesn't exist. [i](tested in German, Japanese and English, up to the reward being held)[/i]
 [/list]
 
 [b]Machines and plants[/b]
@@ -65,11 +67,18 @@ Send me as many as you come across and I'll try to fix them in this mod. Post th
 [*]A [b]rocket door[/b] saved open comes back fully open. Before, it came back less than half open. [i](tested in play)[/i]
 [*]The green [b]Night Sight[/b] picture goes away with the goggles. Before, it could stay on the screen without them. [i](seen and fixed in the game, but with a test command, not by taking them off by hand)[/i]
 [*]The [b]Aleppo Pine[/b] also makes oxygen in its fourth growth stage. [i](tested in play)[/i]
+[*]The [b]photo drone[/b] follows your Invert Y, Invert X and sensitivity settings. Before, it ignored them. [i](tested in the game with mouse settings; not with a controller)[/i]
+[*]The [b]rocket console[/b] shows for each fuel line by itself whether it's connected, and notices within a few seconds when you plug one in or pull it out. Before, it showed the first line's state for all three and didn't update. [i](tested in play)[/i]
+[*]The [b]boom box[/b] plays at the volume you set, also after loading. Before, it went back to full volume. [i](tested in play)[/i]
+[*][b]Heavy rain and storms[/b] have their own sounds again. [i](tested in the game with the weather set by hand)[/i]
 [/list]
 
 [b]Quests[/b]
 [list]
 [*][b]First Roots[/b] moves on as soon as any seed in a small Eden seed bed grows. Before, it only looked at the first one it found, so a second seed could be growing and the task stayed open. [i](the quest's check tested in the game, not the whole quest)[/i]
+[*][b]First Roots[/b] also counts an Eden frame and a growing bed that you built before it asked for them. Before, they didn't count, and the frame can't be taken down to build it again. [i](the quest's check tested in the game, not the whole quest)[/i]
+[*]The quests [b]Cognitive Resilience[/b] and [b]Culture and Memory[/b] count samples you sent before they began. [i](the quest's check tested in the game, not the whole quest)[/i]
+[*]A [b]rocket delivery[/b] made before its quest began counts while its reward is still held. [i](the quest's check tested in the game, not the whole quest)[/i]
 [/list]
 
 [b]Explosions[/b]
@@ -86,6 +95,8 @@ Send me as many as you come across and I'll try to fix them in this mod. Post th
 [*]The transfer gate and electric heater blueprints have their proper names and descriptions.
 [*]"NDNs Node 210,-2" is written like the other nodes.
 [*]Typos in the DataFreight Converter description, the survival guide and a seed vault terminal message.
+[*]The binoculars and their skill say anomalies, not "animalities".
+[*]Typos in the Seed of the Future quest and the save export message.
 [/list]
 
 The fixes marked [i]tested in play[/i] were tried in the game with and without the patch. The others were checked against the game's data, and most of them read back in the running game. If one doesn't work for you, tell me in the comments. Some text fixes only work with the game in English.
@@ -105,7 +116,7 @@ Delete [i]ue4ss\Mods\CaretakerPatch[/i].
 
 [size=4][b]Good to know[/b][/size]
 [list]
-[*][b]It doesn't write to your save files or the game's files.[/b] Everything is changed in memory each time you play. Items you got while playing with it are ordinary items and stay, a gate it freed stays free once you save, and a reward pod's boxes can hold more than their weight limit.
+[*][b]It doesn't write to your save files or the game's files.[/b] Everything is changed in memory each time you play. Items you got while playing with it are ordinary items and stay, a gate it freed stays free once you save, a cargo reward it moved to the right committee stays there, and a reward pod's boxes can hold more than their weight limit.
 [*][b]Multiplayer:[/b] tested together with Caretakers Multiplayer on the host's PC only. Not tested with other players connected. Without that mod it was tested in a new world.
 [*]After a game update it may have less to do, or need an update itself.
 [*]It contains two small DLLs. Neither goes online, and the full source is on GitHub.

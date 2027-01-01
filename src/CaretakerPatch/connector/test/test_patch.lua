@@ -22,13 +22,13 @@ objects["/Script/Engine.Default__KismetTextLibrary"] = { IsValid = function() re
 local hooks, address = {}, 0
 function RegisterHook(path, f) hooks[#hooks + 1] = { path = path, f = f } end
 local there, asked = nil, nil -- what is in the world already
-function FindAllOf(class) asked = class return there end
+function FindAllOf(class) if class == "BP_Rocket_Screen_World_C" then return end asked = class return there end -- no rocket consoles, which are asked for on every pass
 local function At(o) address = address + 1 local a = address o.GetAddress = function() return a end o.IsValid = o.IsValid or function() return true end return o end
 
 local list = apply.list()
-check(#list == 39, "39 fixes")
+check(#list == 53, "53 fixes")
 for id, f in ipairs(list) do check(f.title and f.path:find("^/Game/") and #f.steps > 0 and f.kind >= 1 and f.kind <= 8, "fix " .. id .. " is complete") end
-check(LcpInfo(40, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(40, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 40 or 0")
+check(LcpInfo(54, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(54, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 54 or 0")
 local s = apply.parse("Stages[3].ResourceProduction{11}")
 check(#s == 4 and s[1] == "Stages" and s[2] == 4 and s[3] == "ResourceProduction" and s[4].key == 11, "field path")
 check(not pcall(apply.parse, "A..B"), "bad field path")
@@ -36,7 +36,7 @@ check(not pcall(apply.parse, "A..B"), "bad field path")
 local said = {}
 local function pass() said = {} return apply.pass(list, function(t) said[#said + 1] = t end) end
 local n = pass()
-check(n.absent == 39 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
+check(n.absent == 53 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
 
 -- The game as it ships (WRONG comes from the exported data).
 local function place(f, value)
@@ -69,7 +69,7 @@ for id, f in ipairs(list) do
 end
 n = pass()
 for _, t in ipairs(said) do if t:find("could not") then print(t) end end
-check(n.fixed == 39 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
+check(n.fixed == 53 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
 for id, f in ipairs(list) do
     local v = get[id]()
     if f.kind == 4 then check(v:ToString() == texts[f.right] and v:ToString() ~= texts[f.wrong], "right text " .. id) end
@@ -79,14 +79,14 @@ for id, f in ipairs(list) do
 end
 check(get[13]() == 0.05 and get[14]() == 25.0 and get[15]() == 25.0 and get[16]() == 1000000.0 and get[27]() == 1.0, "right numbers")
 n = pass()
-check(n.fine == 39 and #said == 0, "a second pass changes nothing")
+check(n.fine == 53 and #said == 0, "a second pass changes nothing")
 
 -- Somebody else's values stay.
 place(list[5], Obj("/Game/Other.Other")) place(list[16], 0.5) place(list[13], 0.01)
 n = pass()
-check(n.fine == 39 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
+check(n.fine == 53 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
 place(list[7], null)
-check(pass().fine == 39, "already empty stays empty")
+check(pass().fine == 53, "already empty stays empty")
 
 -- A map entry under an asset: another value there stays, other entries stay, no asset: untouched.
 do
@@ -103,7 +103,7 @@ end
 -- A behaviour: listens once, puts right only what is wrong, listens again to a blueprint loaded anew.
 do
     local f = list[31]
-    check(#hooks == 7 and hooks[1].path == f.path, "listens once")
+    check(#hooks == 17 and hooks[1].path == f.path, "listens once")
     local gone = At({ IsValid = function() return false end })
     local made, older = At({}), At({})
     local function run(known, queue, fab)
@@ -121,10 +121,10 @@ do
     local early = At({ CurrentFabricationItem = { Item = gone }, Fabricator = At({ ItemQueue = { { Item = made } } }) })
     local default = At({ CurrentFabricationItem = { Item = gone }, Fabricator = gone })
     there = { gone, default, At({}), early } said = {}
-    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 8 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
+    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 18 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
     check(asked == "BP_Module_Enhancer_Base_C" and early.CurrentFabricationItem.Item == made, "one attached before it listened is told too")
     check(default.CurrentFabricationItem.Item == gone, "one attached to nothing: untouched")
-    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 8 and early.CurrentFabricationItem.Item == gone, "looked at once only")
+    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 18 and early.CurrentFabricationItem.Item == gone, "looked at once only")
     there, f.told = nil, nil
     check(LcpFix(31, 0.0) == 1 and LcpFix(31, 1.0) == 0 and LcpFixRef(31, "x") == -1, "asked with a number")
 end
@@ -199,6 +199,10 @@ do
         d.PortalState = 3 d.TargetDestination.Address = S(t[2]) a, b = G("A", 4, "B"), G("B", 4, "A") gates = { c, d, a, b } event(a) event(b)
         check(a.lost == 1 and b.lost == 1 and d.lost == 0, what .. ": the old link is closed")
     end
+    -- The first dial came to nothing (no power, say): the partner is still marked, and must be free when dialled.
+    c = dial(stuck()) c.PortalState = 1 check(rec.A.LastState == 1 and rec.B.LastState == 4, "only the dialled one so far")
+    c.PortalState = 2 c.PendingDestination.Address = S("B") event(c) check(rec.B.LastState == 1, "the partner is free too when dialled later")
+    c = dial({ A = R("B", 1), B = R("A", 4) }, {}, "B") check(rec.B.LastState == 1 and rec.A.LastState == 1, "and after a save in between")
     c = dial(stuck()) c.PortalState = 4 c.TargetDestination.Address = S("A") a = G("A", 4, "B") gates = { c, a } event(a) check(a.lost == 1, "the dialling gate is open by now: the old link is closed")
     c = dial(stuck()) c.PortalState = 5 c.TargetDestination.Address = S("A") a = G("A", 4, "B") gates = { c, a } event(a) check(a.lost == 0, "the dialling gate is closing by now: the link stays")
     -- The partner came back closed and is used for something else.
@@ -271,6 +275,189 @@ do
     now = now + 0.2 check(ask() == nil and looks == 1, "and then again")
     seeds, now = { { IsValid = function() error("broken") end } }, now + 1 check(ask() == nil and list[39].told, "an error there leaves the answer alone") list[39].told = nil
     FindAllOf, os.clock = before, clock
+end
+
+-- Rewards held under a committee's translated name go to the committee; all others stay where they are.
+do
+    local before = FindAllOf
+    check(hooks[8].path == list[40].path, "listens to the rocket's cargo")
+    local function P(v) return { get = function() return v end } end
+    local function S(s) return { ToString = function() return s end } end
+    local function item(name) return { GetFName = function() return S(name) end } end
+    local pear, core, flower, mine = item("DA_Item_TreeFruit_Pear"), item("DA_ReferenceCore_Nugget"), item("DA_Item_SaussureaLanicep"), item("DA_Item_Mine")
+    local order, held
+    local function Items(t) return { t = t, ForEach = function(_, f) for k, v in pairs(t) do f(P(k), P(v)) end end, Remove = function(_, k) order[#order + 1] = "out" t[k] = nil end } end
+    local function player() return { IsValid = function() return true end, PlayerGameProgress = { CommitteeHeldRewards = { ForEach = function(_, f) for k, v in pairs(held) do f(P(S(k)), P({ Items = v })) end end } } } end
+    objects["/Script/Voyage.Default__VoyageCommitteeLibrary"] = { IsValid = function() return true end, HoldCommitteeReward = function(_, world, name, asset, what, count)
+        check(world and asset == nil, "held by the game itself") order[#order + 1] = "in"
+        held[name] = held[name] or Items({}) held[name].t[what] = (held[name].t[what] or 0) + count end }
+    FindAllOf = function(class) return class == "VoyagePlayerState" and { { IsValid = function() return false end }, player() } or class == "BP_RocketCollector_C" and there or nil end
+    local function rocket(t) order, held = {}, {} for k, v in pairs(t) do held[k] = Items(v) end hooks[8].f(P({})) return #order end
+    check(rocket({ ["Habitat-Pflege"] = { [pear] = 3 }, ["Medio e frontale"] = { [core] = 2, [flower] = 1 } }) == 6, "three are moved")
+    check(held.HAB_CARE.t[pear] == 3 and held.MEAN_AND_FRONT.t[core] == 2 and held.MEAN_AND_FRONT.t[flower] == 1, "each to its own committee")
+    check(next(held["Habitat-Pflege"].t) == nil and table.concat(order, " ") == "out out out in in in", "all are out before the first is put back")
+    rocket({ ["Habitat-Pflege"] = { [pear] = 3 }, HAB_CARE = { [pear] = 4 } }) check(held.HAB_CARE.t[pear] == 7, "added to what is held there")
+    for what, t in pairs({ ["in English"] = { HAB_CARE = { [pear] = 3 } }, ["for another committee"] = { DECK_OPS = { [pear] = 3 } }, ["an unknown item"] = { ["Habitat-Pflege"] = { [mine] = 1 } }, ["nothing held"] = {} }) do
+        check(rocket(t) == 0, what .. ": left alone")
+    end
+    order, held = {}, { ["Habitat-Pflege"] = Items({ [pear] = 1 }) }
+    there = { { IsValid = function() return true end } } objects[list[40].path] = At({}) check(pass().fixed == 1 and #order == 0, "nothing is moved before a rocket comes in")
+    there = nil check(LcpFix(40, 0.0) == 1 and LcpFix(40, 1.0) == 0 and not list[40].told, "asked with a number 40")
+    FindAllOf = before
+end
+
+-- Two quest checks that say no to what was done: only their answer is put right, nothing is written.
+do
+    local before, clock, now = FindAllOf, os.clock, 5000
+    os.clock = function() return now end
+    local function P(v) return { get = function() return v end } end
+    local function List(t) return { ForEach = function(_, f) for k, v in pairs(t) do f(P(k), P(v)) end end } end
+    for i, id in ipairs({ 41, 42 }) do check(hooks[8 + i].path == list[id].path, "listens to quest check " .. id) end
+    local function ask(n, logic) At(logic) now = now + 1 local had = {} for k, v in pairs(logic) do had[k] = v end
+        local r = hooks[8 + n].f(P(logic), P(nil)) for k, v in pairs(logic) do check(had[k] == v, "the quest is not written to") end
+        check(r == nil or (r.bSuccess == true and next(r, next(r)) == nil), "a yes or the quest's own answer") return r ~= nil end
+    local gone = { IsValid = function() return false end }
+    local sent, held, mine, looks = {}, {}, true, 0
+    local player = { IsValid = function() return true end, PlayerGameProgress = { CommitteeHeldRewards = { ForEach = function(_, f) looks = looks + 1 for k, v in pairs(held) do f(P(k), P({ Items = List(v) })) end end } } }
+    local pc = { IsValid = function() return true end, IsLocalPlayerController = function() return mine end, PlayerState = player }
+    FindAllOf = function(class) return class == "VoyagePlayerController" and { gone, pc } or nil end
+    objects["/Script/Voyage.Default__VoyageBlueprintUIFunctionLibrary"] = { IsValid = function() return true end, GetSentSamplesAssets = function(_, who, out) check(who == pc, "of this player") for i, v in ipairs(sent) do out[i] = v end end }
+    local function sample(kind, at) return At({ IsValid = function() return true end, SampleType = kind, at = at or 1700000000 }) end
+    player.GetSampleCollectData = function(_, which, out) out.CollectedTimeUtc, out.SentTimeUtc = 1, which.at end
+    local function samples(flag, ...) return ask(1, { HasSampleBeenSent = flag, SampleType = List({ ... }), SampleDataAsset = gone }) end
+    sent = { sample(1), sample(3) } check(samples(false, 1) and samples(false, 3) and samples(false, 7, 1), "any sample sent counts")
+    check(not samples(false, 2) and not samples(false), "another kind does not")
+    sent = { sample(1, 0) } check(not samples(false, 1), "scanned, and not sent yet") sent = { sample(1, 0), sample(1) } check(samples(false, 1), "one of two is sent")
+    check(ask(1, { HasSampleBeenSent = false, SampleType = List({}), SampleDataAsset = sent[2] }) and not ask(1, { HasSampleBeenSent = false, SampleType = List({}), SampleDataAsset = sent[1] }), "one certain sample") check(not samples(true, 1), "already yes: left alone")
+    sent = { gone, sample(1) } check(samples(false, 1) and not samples(false, 3), "a sample that is gone")
+    sent = {} check(not samples(false, 1), "nothing sent")
+    local pear, core = At({}), At({})
+    local function cargo(flag, want, heard) return ask(2, { HasCollectedAllItems = flag, RequiredItems = List(want), TotalItemsCollected = List(heard or {}) }) end
+    held = { HAB_CARE = { [pear] = 1 }, ["Habitat-Pflege"] = { [pear] = 1 }, MEAN_AND_FRONT = { [core] = 1 } }
+    check(cargo(false, { [pear] = 2 }) and cargo(false, { [pear] = 1, [core] = 1 }), "what is held did come in")
+    check(not cargo(false, { [pear] = 3 }) and not cargo(false, { [pear] = 1, [core] = 2 }) and not cargo(false, {}), "too little, or nothing asked for")
+    check(cargo(false, { [pear] = 3 }, { [pear] = 3 }) and not cargo(false, { [pear] = 3 }, { [pear] = 2 }), "what it heard itself counts, and not twice")
+    check(not cargo(true, { [pear] = 1 }), "already yes: left alone")
+    local quest = At({ HasCollectedAllItems = false, RequiredItems = List({ [pear] = 1 }), TotalItemsCollected = List({}) }) looks = 0
+    for _ = 1, 50 do check(hooks[10].f(P(quest)).bSuccess, "the same answer") end check(looks == 1, "looks once a second at most") now = now + 1 hooks[10].f(P(quest)) check(looks == 2, "and then again")
+    mine = false sent = { sample(1) } check(not samples(false, 1) and not cargo(false, { [pear] = 1 }), "no player here: left alone")
+    for id = 41, 42 do check(LcpFix(id, 0.0) == 1 and LcpFix(id, 1.0) == 0 and not list[id].told, "asked with a number " .. id) end
+    there = { { IsValid = function() return true end } } FindAllOf = function() return there end
+    for id = 41, 42 do objects[list[id].path] = At({}) end check(pass().fixed == 2 and #said == 2, "the quests in the game's own files are not looked at") there = nil
+    FindAllOf, os.clock = before, clock
+end
+
+-- Cargo that moves is put to rest before the launch; hard rain is asked for under the name of light rain.
+do
+    local before = FindAllOf
+    local function P(v) return { get = function() return v end } end
+    check(hooks[11].path == list[43].path and hooks[12].path == list[44].path, "listens to the launch and the weather")
+    local rested = 0
+    local function part(physics, awake) return { IsValid = function() return true end, IsSimulatingPhysics = function() return physics end, IsAnyRigidBodyAwake = function() return awake end, PutRigidBodyToSleep = function(_, name) check(physics and awake and name == "None", "only what moves") rested = rested + 1 end } end
+    local function cargo(...) local parts = { ... } return { IsValid = function() return true end, K2_GetComponentsByClass = function(_, class) check(class == "parts", "its parts") return parts end } end
+    local gone = { IsValid = function() return false end }
+    objects["/Script/Engine.PrimitiveComponent"] = "parts"
+    local rocket = At({ GetActorsInsideRocket = function(_, out) for i, v in ipairs({ cargo(part(true, true), gone), gone, cargo(part(true, false)), cargo(part(false, true)), cargo(), cargo(part(false, false), part(true, true)) }) do out[i] = v end end })
+    check(hooks[11].f(P(rocket)) == nil and rested == 2, "what moves is put to rest, and nothing else") hooks[11].f(P(At({ GetActorsInsideRocket = function() end }))) check(rested == 2, "an empty rocket")
+    local function name(s) return { ToString = function() return s end } end
+    local plain_name = FName FName = name
+    local scanner, asked, breaks
+    local function tag(s) return { TagName = name(s) } end
+    local function text(t) return type(t.TagName) == "string" and t.TagName or t.TagName:ToString() end
+    scanner = At({ has = {}, UDW = { IsValid = function() return true end, ["Local Weather State"] = { Rain = 0, Snow = 0 } }, WeatherTagRainLight = tag("L"), WeatherTagRainMedium = tag("M"), WeatherTagRainHard = tag("H") })
+    scanner.CurrentWeatherTags = { GameplayTags = { ForEach = function(_, f) for k in pairs(scanner.has) do f(nil, P(tag(k))) end end } }
+    function scanner:GetTagsFromWeather() asked = asked + 1 if breaks then error("broken") end
+        if self.UDW["Local Weather State"].Rain > 0 then self.has[text(self.WeatherTagRainLight)] = true end
+        self.has[text(self.WeatherTagRainMedium)] = nil self.has[text(self.WeatherTagRainHard)] = nil hooks[12].f(P(self)) end
+    local function tags(rain, snow) scanner.has, asked = {}, 0 scanner.UDW["Local Weather State"].Rain, scanner.UDW["Local Weather State"].Snow = rain, snow or 0 scanner:GetTagsFromWeather()
+        check(text(scanner.WeatherTagRainLight) == "L" and text(scanner.WeatherTagRainMedium) == "M" and text(scanner.WeatherTagRainHard) == "H", "the names are back")
+        return (scanner.has.L and "L" or "") .. (scanner.has.M and "M" or "") .. (scanner.has.H and "H" or "") end
+    check(tags(0) == "" and tags(2) == "L" and tags(3) == "L" and asked == 1, "light rain as before") check(tags(3.5) == "LM" and asked == 2, "more rain") check(tags(7) == "LM" and tags(7.5) == "LMH" and asked == 3, "a storm")
+    check(tags(10, 1) == "L" and asked == 1, "snow is left to the game") check(tags(1) == "L", "and it goes away again")
+    scanner.has, asked = { L = true, M = true, H = true }, 0 scanner.UDW["Local Weather State"].Rain, scanner.UDW["Local Weather State"].Snow = 10, 0 hooks[12].f(P(scanner)) check(asked == 0, "a game that does it itself is left alone")
+    scanner.has, breaks = {}, true said = {} hooks[12].f(P(scanner)) breaks = false check(list[44].told and #said == 1 and tags(10) == "LMH", "an error is told of once, and the names are back") list[44].told = nil
+    scanner.UDW.IsValid = function() return false end scanner.has, asked = {}, 0 hooks[12].f(P(scanner)) check(asked == 0, "no weather") FName = plain_name
+    FindAllOf = before
+end
+
+-- The boom box: its own volume to its player, and nothing at full volume or without a player.
+do
+    local function P(v) return { get = function() return v end } end
+    local gone = { IsValid = function() return false end }
+    check(hooks[13].path == list[49].path, "listens to the boom box")
+    local set = {}
+    local player = At({ SetMasterVolume = function(_, v) set[#set + 1] = v end })
+    hooks[13].f(P(At({ Volume = 0.3, ModTracker = player }))) check(#set == 1 and set[1] == 0.3, "the saved volume is used")
+    hooks[13].f(P(At({ Volume = 0.0, ModTracker = player }))) check(#set == 2 and set[2] == 0.0, "silent stays silent")
+    hooks[13].f(P(At({ Volume = 1.0, ModTracker = player }))) check(#set == 2, "full volume is left alone")
+    hooks[13].f(P(At({ Volume = 0.3, ModTracker = gone }))) check(#set == 2 and not list[49].told, "no player, nothing done")
+end
+
+-- The rocket console: each line by itself, and a second look only when a line changed.
+do
+    local before = FindAllOf
+    local function P(v) return { get = function() return v end } end
+    local gone = { IsValid = function() return false end }
+    local st = "/Game/LocalizationStringTables/ST_Modules.ST_Modules#"
+    texts[st .. "Connected"], texts[st .. "Disconnected"] = "verbunden", "getrennt"
+    check(hooks[14].path == list[50].path, "listens to the console")
+    list[50].told = nil -- tests above hand out things that are no consoles
+    local plugged, shown, asks = { false, false, true }, 0, 0
+    local function socket(i) return { IsSocketConnectedOrHasCable = function() return plugged[i] end } end
+    local rocket = At({ VoyageModuleSocketView0 = socket(1), VoyageModuleSocketView1 = socket(2), VoyageModuleSocketView2 = socket(3) })
+    local console = At({ RocketRef = rocket, UpdateConnectionsTexts = function() shown = shown + 1 end })
+    local function game() local w = Text(plugged[1] and "verbunden" or "getrennt") console.FuelLineArray = { { Value = w }, { Value = w }, { Value = w } } end
+    local function now() return console.FuelLineArray[1].Value:ToString() .. " " .. console.FuelLineArray[2].Value:ToString() .. " " .. console.FuelLineArray[3].Value:ToString() end
+    function console.UpdateConnections() asks = asks + 1 game() hooks[14].f(P(console)) end
+    game() hooks[14].f(P(console)) check(now() == "getrennt getrennt verbunden" and shown == 1, "only the third line is connected")
+    plugged = { true, false, false } game() hooks[14].f(P(console)) check(now() == "verbunden getrennt getrennt" and shown == 2, "only the first line is connected")
+    plugged = { true, true, true } game() hooks[14].f(P(console)) check(now() == "verbunden verbunden verbunden" and shown == 2, "all alike: left alone")
+    console.FuelLineArray = { { Value = Text("x") } } plugged = { true, false, false } hooks[14].f(P(console)) check(shown == 2, "another number of lines: untouched")
+    hooks[14].f(P(At({ RocketRef = gone, FuelLineArray = {} }))) check(shown == 2 and not list[50].told, "no rocket, nothing done")
+    FindAllOf = function(class) return class == "BP_Rocket_Screen_World_C" and { gone, At({ RocketRef = gone }), console } or nil end
+    plugged = { false, false, false } pass() check(asks == 1, "looked at on the first pass") pass() check(asks == 1, "nothing changed: not asked again")
+    plugged = { false, true, false } pass() check(asks == 2 and now() == "getrennt verbunden getrennt", "a cable was plugged in")
+    plugged = { false, false, false } pass() check(asks == 3 and now() == "getrennt getrennt getrennt", "and pulled out")
+    FindAllOf = before
+end
+
+-- The photo drone: the rest of what the options make of it is added, and only in flight.
+do
+    local function P(v) return { get = function() return v end } end
+    check(hooks[15].path == list[51].path and hooks[16].path == list[52].path, "listens to the drone")
+    local f, gone = { X = 1, Y = 1 }, { IsValid = function() return false end }
+    objects["/Script/Voyage.Default__VoyageMiscBlueprintFunctionLibrary"] = { IsValid = function() return true end, CalculateCameraMovementValue = function(_, _, v) return { X = v.X * f.X, Y = v.Y * f.Y } end }
+    local up, side, pilot = 0, 0, At({})
+    local d = At({ IsActive = true, IsSnapped = false, GetController = function() return pilot end, AddControllerPitchInput = function(_, v) up = up + v end, AddControllerYawInput = function(_, v) side = side + v end })
+    local function move(v) up, side = v, v hooks[15].f(P(d), P(v)) hooks[16].f(P(d), P(v)) return up, side end
+    local a, b = move(2.0) check(a == 2 and b == 2, "options untouched: nothing added")
+    f = { X = 1, Y = -1 } a, b = move(2.0) check(a == -2 and b == 2, "Invert Y") f = { X = -1, Y = 1 } a, b = move(2.0) check(a == 2 and b == -2, "Invert X")
+    f = { X = 0.5, Y = 0.5 } a, b = move(-4.0) check(a == -2 and b == -2, "half speed")
+    d.IsSnapped = true a, b = move(4.0) check(a == 4 and b == 4, "attached: nothing") d.IsSnapped, d.IsActive = false, false a = move(4.0) check(a == 4, "not in flight: nothing")
+    d.IsActive, pilot = true, gone a = move(4.0) check(a == 4 and not list[51].told, "no pilot: nothing")
+end
+
+-- First Roots: a frame or growing bed that stands counts, nothing else does.
+do
+    local before, clock, t = FindAllOf, os.clock, 9000
+    local function P(v) return { get = function() return v end } end
+    os.clock = function() return t end
+    check(hooks[17].path == list[53].path, "listens to the building task")
+    local function item(name) return At({ GetFName = function() return { ToString = function() return name end } end }) end
+    local function ask(name, done, needs) t = t + 2 return hooks[17].f(P(At({ Item = name and item(name) or { IsValid = function() return false end }, FinishCount = done or 0, NeedsFinishCount = needs or 1 }))) end
+    local world = {}
+    local function B(name) return At({ GetFullName = function() return name end }) end
+    FindAllOf = function(class) return world[class] end
+    local FRAME, BED = "DA_Building_Eden_Frame_Small", "DA_Building_Eden_Tile_Floor_8x8_Beam_Pillar_Farm"
+    check(ask(FRAME) == nil and ask(BED) == nil, "nothing stands")
+    world = { BP_Eden_Frame_Small_C = { { IsValid = function() return false end }, B("X /Game/Y.Default__BP_Eden_Frame_Small_C") } } check(ask(FRAME) == nil, "the blueprint's own default is no building")
+    world = { BP_Eden_Frame_Small_C = { B("X /World.Frame_1") } }
+    check(ask(FRAME).bSuccess == true and ask(BED) == nil, "the frame counts for the frame only")
+    check(ask("DA_Module_Battery") == nil and ask(nil) == nil and ask(FRAME, 1) == nil and ask(FRAME, 0, 2) == nil, "another item, none, done, or more than one wanted: the game's own answer")
+    world = { BP_Eden_Tile_Unloaded_8x8_Farm_D_C = { B("X /World.Bed_1") } } check(ask(BED).bSuccess == true and ask(FRAME) == nil, "a bed far away counts")
+    world = { BP_Eden_Frame_Small_Unloaded_C = { B("X /World.Frame_2") } } check(ask(FRAME).bSuccess == true and ask(BED) == nil, "a frame far away counts")
+    FindAllOf, os.clock = before, clock
+    check(not list[53].told, "no errors")
 end
 
 -- A right asset that is not to be had: that one fails, told once, the value is untouched.
