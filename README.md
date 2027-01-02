@@ -4,7 +4,7 @@ Mods for [The Last Caretaker](https://store.steampowered.com/app/1783560/), run 
 
 | Mod | What it does |
 |---|---|
-| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 53 small fixes for bugs in the game |
+| [Caretaker Patch](#caretaker-patch) | Unofficial patch: 56 small fixes for bugs in the game |
 
 Fan-made; not connected with the makers of the game.
 
@@ -33,7 +33,7 @@ where you were or which item it was, and how to make it happen again if you know
 - A rocket's **reward pod** keeps everything it brings. Before, whatever went over the weight limit of its boxes was
   lost without a word: with 1,000 seeds on board, 250 were gone. *(tested in play)*
 - **Rocket cargo** that still moves at the launch counts. Before, loose cargo that hadn't come to rest was destroyed
-  without being counted. *(tested in the game with the launch steps run by hand)*
+  without being counted. That goes for human pods too: each one lost also took its part of the reward pod with it. *(tested in the game with the launch steps run by hand)*
 - Rocket cargo meant for a committee goes to the right committee in every language. Before, outside English the reward was
   held for a committee that doesn't exist. *(tested in German, Japanese and English, up to the reward being held)*
 
@@ -48,6 +48,10 @@ where you were or which item it was, and how to make it happen again if you know
 - The **rocket console** shows for each fuel line by itself whether it's connected, and notices within a few seconds
   when you plug one in or pull it out. Before, it showed the first line's state for all three and didn't update.
   *(tested in play)*
+- The **Recovery Grinder** carries on within a few seconds when it gets stuck on an item for good. A rounding error left a
+  tiny rest of work that never ran out. If yours still stops with a full oil tank, please report it. *(tested in play)*
+- A **DataFreight filter** connected to your ship no longer pulls the paint off it. Paint it already took has to be put
+  back by hand. *(tested in play)*
 
 **Gear**
 - The green **Night Sight** picture goes away with the goggles. Before, it could stay on the screen without them.
@@ -74,6 +78,8 @@ where you were or which item it was, and how to make it happen again if you know
   quest's check tested in the game, not the whole quest)*
 - A **rocket delivery** made before its quest began counts while its reward is still held. *(the quest's check tested
   in the game, not the whole quest)*
+- **True Choices** also counts a launched human grown with the Gold Standard memory. *(the quest tested in the game with a
+  test human, not one grown in a pod)*
 
 **Explosions**
 - A destroyed fresh water barrel bursts like water and a battery barrel with electricity, not like petrol. *(tested in play)*
@@ -115,8 +121,8 @@ Delete `ue4ss\Mods\CaretakerPatch`.
 
 ### Good to know
 - **It doesn't write to your save files or the game's files.** Everything is changed in memory each time you play. Items you
-  got while playing with it are ordinary items and stay, a gate it freed stays free once you save, a cargo
-  reward it moved to the right committee stays there, and a
+  got while playing with it are ordinary items and stay, a gate it freed stays free once you save, the ship's
+  paint is saved the way the game does it, a cargo reward it moved to the right committee stays there, and a
   reward pod's boxes can hold more than their weight limit.
 - **Multiplayer:** tested together with [Caretakers Multiplayer](https://github.com/Bemno/Caretakers-Multiplayer)
   on the host's PC only. Not tested with other players connected.

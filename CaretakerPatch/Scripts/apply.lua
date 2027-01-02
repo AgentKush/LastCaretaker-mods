@@ -78,12 +78,13 @@ local function read(kind, object, steps, fix)
     if kind == 5 or kind == 6 then return h[last]:ToString() end
     if kind == 1 then return path_of(h[last]) end
     if kind == 3 then return h:Contains(last.key) and plain(h:Find(last.key)) or 0.0 end
+    if type(h[last]) == "boolean" then return h[last] and 1.0 or 0.0 end
     return h[last]
 end
 
 local function write(kind, object, steps, value, fix)
     local h, last = holder(object, steps)
-    if kind == 7 then h[last]:Add(key_of(fix), value) elseif kind == 3 then h:Add(last.key, value) else h[last] = value end
+    if kind == 7 then h[last]:Add(key_of(fix), value) elseif kind == 3 then h:Add(last.key, value) elseif type(h[last]) == "boolean" then h[last] = value ~= 0 else h[last] = value end
 end
 
 -- What a behaviour fix does after the game's own event. The enhancer only learns what is being
@@ -419,11 +420,75 @@ function after.FinishCount(id, logic, _, early)
     if stands and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
 end
 
+-- The quest wants a human in space with the Star Child profession. The gold memory it is about can go into a human of
+-- another profession, and then there is no second one: that human counts too, once launched.
+local DELIVERED = 3
+function after.ComparisonValueA(id, logic, quest, early)
+    if early or not quest or not quest:IsValid() then return end
+    local count = logic.ComparisonValueA
+    if not count:IsValid() or count:GetClass():GetFName():ToString() ~= "BP_QuestLogic_CountHumansInSpaceWithTrait_C" then return end
+    if not count.TraitType:IsValid() or count.TraitType:GetFName():ToString() ~= "DA_Profession_StarChild" then return end
+    local sent = lately(logic, function()
+        local owner, yes = quest:GetQuestOwner(), false -- the game's own count asks the player at this PC; in co-op the quest may be another's
+        if not owner:IsValid() or not owner.PlayerState:IsValid() then return false end
+        owner.PlayerState.PlayerGameProgress.HumanGrow:ForEach(function(_, human)
+            human = human:get()
+            if yes or human.Type ~= DELIVERED or human.UniqueID:ToString() == "" then return end
+            human.Properties:ForEach(function(property, value)
+                property = property:get()
+                if property:IsValid() and property:GetFName():ToString() == "DA_Human_Property_StarChild" and value:get() > 0 then yes = true end
+            end)
+        end)
+        return yes
+    end)
+    if sent and LcpFix(id, 0.0) == 1 then return { bSuccess = true } end
+end
+
+-- The grinder takes the next item only when its work meter is exactly 0. It works that off in steps of 0.1, which has
+-- no exact value: now and then a rest stays that is too small for the game to take away, and it waits for ever.
+local WORK, REST = 8, 1e-10 -- the game skips what is less than 1e-9 of a step
+function after.GrinderMeter(id, grinder)
+    if grinder:GetFullName():find("Default__", 1, true) or not grinder:HasAuthority() or not grinder.ModuleComponent:IsValid() then return end
+    local left = grinder.ModuleComponent:GetResourceAmount(WORK)
+    if left > 0 and left <= REST and LcpFix(id, 0.0) == 1 then grinder.ModuleComponent:ClearResource(WORK) end
+end
+function every.GrinderMeter(id)
+    for _, grinder in ipairs(FindAllOf("BP_Module_Dumpster_C") or {}) do
+        if grinder:IsValid() then after.GrinderMeter(id, grinder) end
+    end
+end
+
+-- A save holds the ship's paint twice: in the paint slots, and as the cargo of the ship's module. Without this mod the
+-- game paints the ship from the second when it loads, and with the fix it no longer writes that one: done here.
+local function same(one, other)
+    if #one ~= #other then return false end
+    local yes = true
+    one:ForEach(function(slot, item)
+        slot, item = slot:get(), item:get()
+        if not yes then return end
+        if not other:Contains(slot) then yes = false return end
+        local there = plain(other:Find(slot))
+        yes = there.AssetName:ToString() == item.AssetName:ToString() and there.Data.ItemCount == item.Data.ItemCount
+    end)
+    return yes
+end
+
+function every.ConfigData()
+    for _, ship in ipairs(FindAllOf("BP_Boat_Barge_C") or {}) do
+        if ship:IsValid() and not ship:GetFullName():find("Default__", 1, true) and ship:HasAuthority() then
+            local module, paint = ship.VoyageModule, ship.VoyagePaintInventory
+            if module:IsValid() and paint:IsValid() and not module.ConfigData.bAllowOwnerInventoryUsage and not same(paint.Items, module.Items) then
+                module.Items = paint.Items -- UE4SS copies each entry
+            end
+        end
+    end
+end
+
 -- Listens to the event once; again when the game has loaded the blueprint anew.
 local function listen(id, fix, event, say)
     if fix.heard == event:GetAddress() then
         local again = every[fix.steps[1]]
-        if again then again() end
+        if again then again(id) end
         return "fine"
     end
     local work = after[fix.steps[1]] or error("no such behaviour: " .. fix.steps[1], 0)
@@ -501,20 +566,42 @@ function M.list()
     return list
 end
 
+local function do_one(id, list, say)
+    local fix = list[id]
+    local ok, what, why = pcall(M.one, id, list, say)
+    if not ok then what, why = "failed", what end
+    if what == "fixed" then say("fixed: " .. fix.title)
+    elseif what == "failed" and not fix.told then
+        fix.told = true
+        say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
+    end
+    return what
+end
+
 -- All fixes once. say(text) is told of what was fixed and, once each, of what could not be.
 function M.pass(list, say)
     local n = { fixed = 0, fine = 0, absent = 0, failed = 0 }
-    for id, fix in ipairs(list) do
-        local ok, what, why = pcall(M.one, id, list, say)
-        if not ok then what, why = "failed", what end
+    for id in ipairs(list) do
+        local what = do_one(id, list, say)
         n[what] = n[what] + 1
-        if what == "fixed" then say("fixed: " .. fix.title)
-        elseif what == "failed" and not fix.told then
-            fix.told = true
-            say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
+        local fix = list[id]
+        local again = fix.kind ~= 8 and what ~= "absent" and every[fix.steps[1]] -- a kind 8 asks for its own, in listen
+        if again then
+            local ok, why = pcall(again, id)
+            if not ok and not fix.told then
+                fix.told = true
+                say("could not fix: " .. fix.title .. " (" .. tostring(why) .. ")")
+            end
         end
     end
     return n
+end
+
+-- A ship looks once, when it is made, at what it holds: its pattern has to be right before that, seconds after it is loaded.
+function M.soon(list, say)
+    for id, fix in ipairs(list) do
+        if fix.path:find(":VoyageModule_GEN_VARIABLE", 1, true) then do_one(id, list, say) end
+    end
 end
 
 return M

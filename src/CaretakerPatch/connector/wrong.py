@@ -18,6 +18,13 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
     if m[3].startswith("8,") and not os.environ.get("LCP_SCRIPT_READER"):
         out.append("0.0"); print("not looked up (needs a reader of the game's blueprint logic):", m[1])
         continue
+    if field == "ConfigData.bAllowOwnerInventoryUsage":  # not in the files, so the class's own "yes" stands, and paint is all the ship holds
+        ship, base = exports("Blueprints/Vehicles/BP_Boat_Barge"), exports("Blueprints/Vehicles/BP_Boat_Base")
+        holds = [x["Type"] for x in ship + base if "Inventory" in x["Type"] and "Component" in x["Type"]]
+        module = [x["Properties"] for x in base if x["Name"] == "VoyageModule_GEN_VARIABLE"]
+        out.append("1.0")
+        if holds != ["VoyagePaintInventoryComponent"] or len(module) != 1 or "bAllowOwnerInventoryUsage" in json.dumps(ship + base): bad += 1; print("DIFFERS", m[1], holds)
+        continue
     if m[3].startswith("8,"):  # the logic: the field is set in one place only, reached when a craft starts
         fs = json.dumps(json.loads((R.parents[2] / "Scripts/Voyage/Content" / (path.split(".")[0].removeprefix("/Game/") + ".json")).read_text(encoding="utf8")))
         import subprocess
@@ -103,6 +110,23 @@ for m in re.finditer(r'^\s+(\d+) => \.Some\((ref|num|text|words|entry)_fix\((.*)
                     ok = ok and any('%s_C' % away in (R.parents[2] / top / own).read_text(encoding="utf8") for top in ("Exports", "Scripts"))
             else:  # the raw value goes to the controller
                 ok = len(re.findall(r"AddController%sInput\(Event_Value_\d\)" % ("Pitch" if "Up" in field else "Yaw"), text)) == 1 and "CalculateCameraMovementValue" not in text and "bInvert" not in text
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
+            continue
+        if field == "ComparisonValueA":  # the quest counts one profession only, and only this memory gives the property
+            quest = json.dumps(exports("Data/Assets/Quests/Flow/Main_NEW/CU3_Quests/DA_Quest_CU3_GrowStarChild"))
+            ok = quest.count("BP_QuestLogic_CountHumansInSpaceWithTrait_C'DA_Quest_CU3_GrowStarChild:") == 1 and "VoyageItemMemoryTrait'DA_Profession_StarChild'" in quest
+            ok = ok and "DA_Human_Property_StarChild" in json.dumps(exports("Data/Assets/HumanGrow/Memories/DA_Memory_StarChildMemory"))
+            gives = [f.name for f in (R / "Data/Assets/HumanGrow/Memories").rglob("*.json") if "DA_Human_Property_StarChild" in f.read_text(encoding="utf8")]
+            ok = ok and gives == ["DA_Memory_StarChildMemory.json"]
+            out.append("0.0")
+            if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1], gives)
+            continue
+        if field == "GrinderMeter":  # its parent takes an item only at exactly 0, and its own steps are no power of two
+            above = "\n".join(re.sub(r"^ *\d+ ", "", l).rstrip() for l in subprocess.run([sys.executable, "-X", "utf8", "-B", "code.py", "BP_Module_MasterRecycler"], cwd=os.environ["LCP_SCRIPT_READER"], capture_output=True, text=True, encoding="utf8").stdout.splitlines())
+            ok = "GetResourceAmount = ModuleComponent.GetResourceAmount(8)\nGreater_DoubleDouble = Greater_DoubleDouble(GetResourceAmount, 0.0)\nJumpIfNot{" in above
+            steps = re.search(r'"Conversion": \{"Inputs": \[(.*?)\]', json.dumps(exports("Data/Assets/Modules/DA_Item_Module_Dumpster")))
+            ok = ok and steps and '{"Key": "EModuleResourceType::Custom2", "Value": 0.1}' in steps[1]
             out.append("0.0")
             if not ok or path.rsplit(":", 1)[1] not in fs: bad += 1; print("DIFFERS", m[1])
             continue

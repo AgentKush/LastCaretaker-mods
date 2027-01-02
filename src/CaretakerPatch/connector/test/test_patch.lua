@@ -22,13 +22,13 @@ objects["/Script/Engine.Default__KismetTextLibrary"] = { IsValid = function() re
 local hooks, address = {}, 0
 function RegisterHook(path, f) hooks[#hooks + 1] = { path = path, f = f } end
 local there, asked = nil, nil -- what is in the world already
-function FindAllOf(class) if class == "BP_Rocket_Screen_World_C" then return end asked = class return there end -- no rocket consoles, which are asked for on every pass
+function FindAllOf(class) if class == "BP_Rocket_Screen_World_C" or class == "BP_Module_Dumpster_C" or class == "BP_Boat_Barge_C" then return end asked = class return there end -- no rocket consoles, grinders or ships, which are asked for on every pass
 local function At(o) address = address + 1 local a = address o.GetAddress = function() return a end o.IsValid = o.IsValid or function() return true end return o end
 
 local list = apply.list()
-check(#list == 53, "53 fixes")
+check(#list == 56, "56 fixes")
 for id, f in ipairs(list) do check(f.title and f.path:find("^/Game/") and #f.steps > 0 and f.kind >= 1 and f.kind <= 8, "fix " .. id .. " is complete") end
-check(LcpInfo(54, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(54, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 54 or 0")
+check(LcpInfo(57, 0) == nil and LcpInfo(0, 0) == nil and LcpInfo(57, 4) == 0 and LcpInfo(1, 6) == nil, "no fix 57 or 0")
 local s = apply.parse("Stages[3].ResourceProduction{11}")
 check(#s == 4 and s[1] == "Stages" and s[2] == 4 and s[3] == "ResourceProduction" and s[4].key == 11, "field path")
 check(not pcall(apply.parse, "A..B"), "bad field path")
@@ -36,7 +36,7 @@ check(not pcall(apply.parse, "A..B"), "bad field path")
 local said = {}
 local function pass() said = {} return apply.pass(list, function(t) said[#said + 1] = t end) end
 local n = pass()
-check(n.absent == 53 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
+check(n.absent == 56 and #said == 0 and #loaded == 0, "nothing in memory: nothing done")
 
 -- The game as it ships (WRONG comes from the exported data).
 local function place(f, value)
@@ -69,7 +69,7 @@ for id, f in ipairs(list) do
 end
 n = pass()
 for _, t in ipairs(said) do if t:find("could not") then print(t) end end
-check(n.fixed == 53 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
+check(n.fixed == 56 and n.failed == 0, "all fixed on the shipped values: " .. n.fixed)
 for id, f in ipairs(list) do
     local v = get[id]()
     if f.kind == 4 then check(v:ToString() == texts[f.right] and v:ToString() ~= texts[f.wrong], "right text " .. id) end
@@ -79,14 +79,14 @@ for id, f in ipairs(list) do
 end
 check(get[13]() == 0.05 and get[14]() == 25.0 and get[15]() == 25.0 and get[16]() == 1000000.0 and get[27]() == 1.0, "right numbers")
 n = pass()
-check(n.fine == 53 and #said == 0, "a second pass changes nothing")
+check(n.fine == 56 and #said == 0, "a second pass changes nothing")
 
 -- Somebody else's values stay.
 place(list[5], Obj("/Game/Other.Other")) place(list[16], 0.5) place(list[13], 0.01)
 n = pass()
-check(n.fine == 53 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
+check(n.fine == 56 and get[5]().path == "/Game/Other.Other" and get[16]() == 0.5 and get[13]() == 0.01, "others' changes stay")
 place(list[7], null)
-check(pass().fine == 53, "already empty stays empty")
+check(pass().fine == 56, "already empty stays empty")
 
 -- A map entry under an asset: another value there stays, other entries stay, no asset: untouched.
 do
@@ -103,7 +103,7 @@ end
 -- A behaviour: listens once, puts right only what is wrong, listens again to a blueprint loaded anew.
 do
     local f = list[31]
-    check(#hooks == 17 and hooks[1].path == f.path, "listens once")
+    check(#hooks == 19 and hooks[1].path == f.path, "listens once")
     local gone = At({ IsValid = function() return false end })
     local made, older = At({}), At({})
     local function run(known, queue, fab)
@@ -121,10 +121,10 @@ do
     local early = At({ CurrentFabricationItem = { Item = gone }, Fabricator = At({ ItemQueue = { { Item = made } } }) })
     local default = At({ CurrentFabricationItem = { Item = gone }, Fabricator = gone })
     there = { gone, default, At({}), early } said = {}
-    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 18 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
+    objects[f.path] = At({}) check(pass().fixed == 1 and #hooks == 20 and #said == 2, "a blueprint loaded anew; one broken enhancer is told of")
     check(asked == "BP_Module_Enhancer_Base_C" and early.CurrentFabricationItem.Item == made, "one attached before it listened is told too")
     check(default.CurrentFabricationItem.Item == gone, "one attached to nothing: untouched")
-    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 18 and early.CurrentFabricationItem.Item == gone, "looked at once only")
+    early.CurrentFabricationItem.Item = gone check(pass().fixed == 0 and #hooks == 20 and early.CurrentFabricationItem.Item == gone, "looked at once only")
     there, f.told = nil, nil
     check(LcpFix(31, 0.0) == 1 and LcpFix(31, 1.0) == 0 and LcpFixRef(31, "x") == -1, "asked with a number")
 end
@@ -244,7 +244,7 @@ do
     later[1].f() check(free(a) and free(b) and #later == 2 and later[2].ms == 500, "still none after the first wait")
     later[2].f() check(not free(a) and not free(b), "the limit is back") check(free(other) and free(mine), "a box without a limit keeps it so")
     hooks[5].f(P({ RewardBoxes = { mine } })) hooks[5].f(P({ RewardBoxes = {} })) check(#later == 2, "nothing lifted: nothing to put back")
-    FindAllOf = function() return { { IsValid = function() return true end, RewardBoxes = { a } } } end
+    FindAllOf = function(class) return class ~= "BP_Module_Dumpster_C" and class ~= "BP_Boat_Barge_C" and { { IsValid = function() return true end, RewardBoxes = { a } } } or nil end
     objects[list[37].path] = At({}) check(pass().fixed == 1 and not free(a) and #later == 2, "a pod that was there before is left alone")
     FindAllOf = before
     local gone, cleared = { IsValid = function() return false end }, {}
@@ -342,7 +342,7 @@ do
     for _ = 1, 50 do check(hooks[10].f(P(quest)).bSuccess, "the same answer") end check(looks == 1, "looks once a second at most") now = now + 1 hooks[10].f(P(quest)) check(looks == 2, "and then again")
     mine = false sent = { sample(1) } check(not samples(false, 1) and not cargo(false, { [pear] = 1 }), "no player here: left alone")
     for id = 41, 42 do check(LcpFix(id, 0.0) == 1 and LcpFix(id, 1.0) == 0 and not list[id].told, "asked with a number " .. id) end
-    there = { { IsValid = function() return true end } } FindAllOf = function() return there end
+    there = { { IsValid = function() return true end } } FindAllOf = function(class) return class ~= "BP_Module_Dumpster_C" and class ~= "BP_Boat_Barge_C" and there or nil end
     for id = 41, 42 do objects[list[id].path] = At({}) end check(pass().fixed == 2 and #said == 2, "the quests in the game's own files are not looked at") there = nil
     FindAllOf, os.clock = before, clock
 end
@@ -458,6 +458,98 @@ do
     world = { BP_Eden_Frame_Small_Unloaded_C = { B("X /World.Frame_2") } } check(ask(FRAME).bSuccess == true and ask(BED) == nil, "a frame far away counts")
     FindAllOf, os.clock = before, clock
     check(not list[53].told, "no errors")
+end
+
+-- The grinder's work meter: a rest too small to be worked off is taken away, on every pass and when the lid moves.
+do
+    local before, grinders = FindAllOf, {}
+    FindAllOf = function(class) if class == "BP_Module_Dumpster_C" then return grinders end end
+    local function G(work, name, host)
+        local m = At({ GetResourceAmount = function(s, k) return k == 8 and s.work or 5 end, ClearResource = function(s, k) s.cleared = (s.cleared or "") .. k s.work = 0 end, work = work })
+        return At({ ModuleComponent = m, GetFullName = function() return name or "X /World.Grinder_1" end, HasAuthority = function() return host ~= false end })
+    end
+    check(hooks[18].path == list[54].path, "listens to the grinder's lid")
+    local stuck, busy, idle, guest, own = G(8.674e-19), G(0.0035), G(0), G(1e-16, nil, false), G(1e-16, "X /Game/Y.Default__BP_Module_Dumpster_C")
+    local edge, over, gone = G(1e-10), G(1.1e-10), { IsValid = function() return false end }
+    grinders = { gone, stuck, busy, idle, guest, own, edge, over } pass()
+    check(stuck.ModuleComponent.cleared == "8" and edge.ModuleComponent.cleared == "8", "the rest is taken away, and only the meter")
+    for _, g in ipairs({ busy, idle, guest, own, over }) do check(not g.ModuleComponent.cleared, "others are left alone") end
+    local late = G(2e-15) hooks[18].f({ get = function() return late end }) check(late.ModuleComponent.cleared == "8", "when the lid moves too")
+    FindAllOf = before check(not list[54].told, "no errors")
+end
+
+-- True Choices: a launched human with the gold memory counts whatever the profession, for the one whose quest it is.
+do
+    local clock, t = os.clock, 20000
+    local function P(v) return { get = function() return v end } end
+    local function N(name) return At({ GetFName = function() return Text(name) end }) end
+    os.clock = function() return t end
+    check(hooks[19].path == list[55].path, "listens to the comparison")
+    local GOLD, none = "DA_Human_Property_StarChild", { IsValid = function() return false end }
+    local function each(list) return { ForEach = function(_, f) for i, v in ipairs(list) do f(P(i), P(v)) end end } end
+    local function human(kind, id, ...) local have = { ... } return { Type = kind, UniqueID = Text(id), Properties = { ForEach = function(_, f) for i = 1, #have, 2 do f(P(have[i] and N(have[i]) or none), P(have[i + 1])) end end } } end
+    local function owner(...) local l = { ... } return At({ PlayerState = At({ PlayerGameProgress = { HumanGrow = each(l) } }) }) end
+    local function counter(class, trait) return At({ GetClass = function() return N(class) end, TraitType = trait and N(trait) or none }) end
+    local COUNT, STAR = "BP_QuestLogic_CountHumansInSpaceWithTrait_C", "DA_Profession_StarChild"
+    local function ask(who, a) t = t + 2 return hooks[19].f(P(At({ ComparisonValueA = a or counter(COUNT, STAR) })), P(At({ GetQuestOwner = function() return who end }))) end
+    local gold = human(3, "A", "DA_Human_Property_Health", 0.5, GOLD, 1.0)
+    check(ask(owner(gold)).bSuccess == true and ask(owner(human(3, "B", "DA_Human_Property_Health", 1.0), gold)).bSuccess == true, "launched with the gold memory, alone or after another")
+    for _, h in ipairs({ human(1, "A", GOLD, 1.0), human(0, "A", GOLD, 1.0), human(3, "", GOLD, 1.0), human(3, "A", GOLD, 0.0), human(3, "A", "DA_Human_Property_Health", 1.0), human(3, "A", false, 1.0) }) do check(ask(owner(h)) == nil, "not launched, no name, or without the gold memory") end
+    check(ask(owner()) == nil and ask(none) == nil and ask(At({ PlayerState = none })) == nil, "nobody, or no owner")
+    check(ask(owner(gold), none) == nil and ask(owner(gold), counter("BP_QuestLogic_Literal_C", STAR)) == nil and ask(owner(gold), counter(COUNT, "DA_Profession_Professor")) == nil and ask(owner(gold), counter(COUNT)) == nil, "other comparisons are left alone")
+    os.clock = clock check(not list[55].told, "no errors")
+end
+
+-- A yes or no: the ship's paint is no cargo.
+do
+    local config = objects[list[56].path].ConfigData
+    config.bAllowOwnerInventoryUsage = true
+    pass() check(config.bAllowOwnerInventoryUsage == false, "yes becomes no, not a number")
+    check(pass().fine == 56 and config.bAllowOwnerInventoryUsage == false, "no stays no")
+    -- Looked at more often than the rest, and alone.
+    local told = {}
+    local function soon() apply.soon(list, function(t) told[#told + 1] = t end) end
+    config.bAllowOwnerInventoryUsage = true
+    local one, seen = apply.one, {} apply.one = function(id, ...) seen[#seen + 1] = id return one(id, ...) end
+    soon() check(config.bAllowOwnerInventoryUsage == false and #told == 1 and told[1]:find("paint", 1, true), "done soon, and said")
+    soon() check(#told == 1, "said once")
+    local pattern = objects[list[56].path] objects[list[56].path] = nil soon() check(#told == 1, "not loaded: nothing") objects[list[56].path] = pattern
+    apply.one = one check(#seen == 3 and seen[1] == 56 and seen[3] == 56, "no other fix is looked at that often")
+end
+
+-- The second copy of the ship's paint is kept like the first.
+do
+    local function TMap(t)
+        local m = setmetatable({ t = t }, { __len = function(s) local n = 0 for _ in pairs(s.t) do n = n + 1 end return n end })
+        m.Contains = function(s, k) return s.t[k] ~= nil end
+        m.Find = function(s, k) return s.t[k] end
+        m.ForEach = function(s, f) for k, v in pairs(s.t) do f({ get = function() return k end }, { get = function() return v end }) end end
+        return m
+    end
+    local function paint(name, count) return { AssetName = Text(name), Data = { ItemCount = count or 1 } } end
+    local wrote
+    local function ship(items, copy, flag, name, host) -- only what is written to Items counts
+        local module = At(setmetatable({ ConfigData = { bAllowOwnerInventoryUsage = flag or false } }, { __index = function(_, k) if k == "Items" then return copy end end, __newindex = function(o, k, v) if k ~= "Items" then rawset(o, k, v) return end wrote = wrote + 1 copy = v end }))
+        return At({ GetFullName = function() return name or "BP_Boat_Barge_C 868" end, HasAuthority = function() return host ~= false end, VoyageModule = module, VoyagePaintInventory = At({ Items = TMap(items) }) }), function() return copy end
+    end
+    local find_all, ships = FindAllOf, nil
+    FindAllOf = function(class) if class == "BP_Boat_Barge_C" then return ships end return find_all(class) end
+    local function run(...) wrote = 0 local s, copy = ship(...) ships = { s } pass() check(#said == 0, "no errors: " .. tostring(said[1])) return wrote, copy() end
+    local red, blue = paint("Red"), paint("Blue")
+    local n1, c = run({ [0] = red, [2] = blue }, TMap({}))
+    check(n1 == 1 and c.t[0] == red and c.t[2] == blue, "new paint is copied")
+    check(run({ [0] = red }, TMap({ [0] = paint("Red") })) == 0, "the same: left alone")
+    check(run({ [0] = red }, TMap({ [0] = paint("Blue") })) == 1, "another paint")
+    check(run({ [0] = red }, TMap({ [1] = paint("Red") })) == 1, "another slot")
+    check(run({ [0] = red }, TMap({ [0] = paint("Red", 2) })) == 1, "another count")
+    check(run({}, TMap({ [0] = red })) == 1, "paint taken off")
+    check(run({}, TMap({})) == 0, "no paint at all")
+    check(run({ [0] = red }, TMap({}), true) == 0, "the game keeps this one itself")
+    check(run({ [0] = red }, TMap({}), false, "BP_Boat_Barge_C Default__x") == 0, "not the class itself")
+    check(run({ [0] = red }, TMap({}), false, nil, false) == 0, "not for a guest")
+    ships = { { IsValid = function() return false end } } pass() check(#said == 0, "a ship that is gone")
+    ships = { At({ GetFullName = function() error("boom") end }) } pass() check(#said == 1 and said[1]:find("paint", 1, true), "an error is told") pass() check(#said == 0, "once")
+    list[56].told = nil ships = nil FindAllOf = find_all
 end
 
 -- A right asset that is not to be had: that one fails, told once, the value is untouched.

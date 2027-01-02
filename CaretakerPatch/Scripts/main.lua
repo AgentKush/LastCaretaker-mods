@@ -1,6 +1,7 @@
 -- Unofficial patch for The Last Caretaker. The list of fixes and what they decide is in
 -- dlls/lcp_core.dll, written in Blood. Nothing is changed on disk or in a save.
 local EVERY_MS = 5000 -- the game loads and unloads its data: looked at again this often
+local SOON_MS = 250 -- and what must be right before a thing is made from it
 
 local function say(text) print("[CaretakerPatch] " .. text .. "\n") end
 
@@ -10,6 +11,8 @@ if not LcpSelfTest() then return say("the Blood part failed its self-test: nothi
 local apply = require("apply")
 local list = apply.list()
 say(#list .. " fixes known")
+
+LoopInGameThreadWithDelay(SOON_MS, function() apply.soon(list, say) end)
 
 local last
 local kept = 0

@@ -121,6 +121,9 @@ pub fn fix_for(id: u32) -> Option<Fix> {
         51 => .Some(num_fix(8, "The photo drone looks up and down by your options: Invert Y and sensitivity", "/Game/Blueprints/Vehicles/BP_CameraDrone.BP_CameraDrone_C:OnLookUpChanged", "OnLookUpChanged", 0.0f64, 1.0f64))
         52 => .Some(num_fix(8, "The photo drone looks left and right by your options: Invert X and sensitivity", "/Game/Blueprints/Vehicles/BP_CameraDrone.BP_CameraDrone_C:OnLookRightChanged", "OnLookRightChanged", 0.0f64, 1.0f64))
         53 => .Some(num_fix(8, "First Roots counts an Eden frame and a growing bed that stood before it asked for them", "/Game/Data/Assets/Quests/Logic/BP_QuestLogic_IsFabricating.BP_QuestLogic_IsFabricating_C:OnRun", "FinishCount", 0.0f64, 1.0f64))
+        54 => .Some(num_fix(8, "The Recovery Grinder no longer stops for good on a rounding rest", "/Game/Blueprints/Modules/Utility/BP_Module_Dumpster.BP_Module_Dumpster_C:OpenDoor", "GrinderMeter", 0.0f64, 1.0f64))
+        55 => .Some(num_fix(8, "True Choices accepts a launched human grown with the Gold Standard memory", "/Game/Data/Assets/Quests/Logic/BP_QuestLogic_Comparison.BP_QuestLogic_Comparison_C:OnRun", "ComparisonValueA", 0.0f64, 1.0f64))
+        56 => .Some(num_fix(2, "A DataFreight filter does not pull the paint off your ship", "/Game/Blueprints/Vehicles/BP_Boat_Base.BP_Boat_Base_C:VoyageModule_GEN_VARIABLE", "ConfigData.bAllowOwnerInventoryUsage", 1.0f64, 0.0f64))
         _ => .None
     }
 }
@@ -166,7 +169,7 @@ fn put(s: str, mut out: [u8]) -> i32 {
 pub fn abi_version() -> u32 { 4 }
 
 @export("lcp_count")
-pub fn count() -> u32 { 53 }
+pub fn count() -> u32 { 56 }
 
 /// 0 for a fix there is none of.
 @export("lcp_kind")
