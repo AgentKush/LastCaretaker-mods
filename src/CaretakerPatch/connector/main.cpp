@@ -159,7 +159,7 @@ namespace
         CaretakerPatch()
         {
             ModName = L"CaretakerPatchNative";
-            ModVersion = L"0.10.0";
+            ModVersion = L"1.0.0";
             self();
             guard::start();
         }

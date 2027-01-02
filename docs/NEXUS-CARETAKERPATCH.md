@@ -6,7 +6,7 @@ Text for the Nexus Mods upload form. The description is in Nexus BBCode.
 Caretaker Patch - Unofficial Bug Fixes
 
 ## Version
-0.10.0
+1.0.0
 
 ## Category
 Miscellaneous (the category the other mods for this game use)
@@ -15,7 +15,7 @@ Miscellaneous (the category the other mods for this game use)
 Unofficial patch with 56 small fixes: reward pods and rocket cargo no longer lose items, the photo drone follows Invert Y, Transfer Gates no longer stay busy, quests count what you did before, wrong explosions, swapped texts. No settings. Needs UE4SS.
 
 ## File
-`Release\CaretakerPatch-0.10.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
+`Release\CaretakerPatch-1.0.0.zip`. File name on Nexus: **Caretaker Patch**, category **Main Files**.
 
 ## Image
 `Release\CaretakerPatch-image-16x9.jpg`, header `Release\CaretakerPatch-header.png`
